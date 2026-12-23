@@ -54,7 +54,6 @@ If you use RoSE in your research, please cite [our paper](rose6.pdf).
 <a id="table-of-contents"></a>
 ## 🗂️ Table of Contents
 
-- [Important Notes](#important-notes)
 - [Setup](#setup)
 - [Datasets And Checkpoints](#datasets-and-checkpoints)
 - [Training](#training)
@@ -63,13 +62,6 @@ If you use RoSE in your research, please cite [our paper](rose6.pdf).
 - [Known Limitations](#known-limitations)
 - [Acknowledgements](#acknowledgements)
 - [Contributing](#contributing)
-
-<a id="important-notes"></a>
-## 📌 Important Notes
-
-- **Try RoSE in a browser.** Choose a recorded reference in the [interactive 3D demo](https://robotic-spatiotemporal-editing.github.io/rose.github.io/mam-demo.html) or [compare the real robot videos](#visualization).
-- **Run locally on CPU.** The [example below](#quick-start) builds a masked trajectory and selects the references visible to the policy. It needs no simulator or model weights.
-- **Run the experiments.** The `main` branch includes the core package, platform launchers and experiment records. Training requires the [platform backend](#backends) and demonstrations. Evaluation also needs a trained checkpoint.
 
 <a id="setup"></a>
 ## 🛠️ Setup
