@@ -118,33 +118,8 @@ With `MaskSpec("flow_3d")`, all three position coordinates are visible along the
 <a id="backends"></a>
 ### Third-party dependencies
 
-Set the paths for the platform you plan to use. Each [launcher](src/rose/integrations/commands.py) runs code from the corresponding checkout.
-
-| Platform | Environment variable | Expected files or modules |
-|:--|:--|:--|
-| ManiSkill | `ROSE_MANISKILL_ROOT` | `run_mam.sh` and `run_eval_inpaint.sh` under `examples/baselines/diffusion_policy_debug/` |
-| LIBERO-10 | `ROSE_LEROBOT_ROOT` | [LeRobot fork](https://github.com/hebu24/lerobot_mam) with `lerobot.scripts.lerobot_train_mam` and `lerobot.scripts.lerobot_eval` |
-| Franka R3 | `ROSE_MASKED_ACTION_ROOT` | `franka_train/preprocess_franka_umi.py` and `franka_train/run_train_mam_franka.sh` |
-| Franka inference | `ROSE_FRANKA_INFER_ROOT` | Directory containing `run_infer.sh` |
-
-From the RoSE root, set only the variables for your platform. Replace each example path with the absolute path to your checkout.
-
-```bash
-export ROSE_MANISKILL_ROOT=/path/to/ManiSkill
-
-# Skip the clone if you already have this LeRobot fork.
-git clone --depth 1 https://github.com/hebu24/lerobot_mam.git ../lerobot_mam
-export ROSE_LEROBOT_ROOT="$(cd ../lerobot_mam && pwd)"
-
-export ROSE_MASKED_ACTION_ROOT=/path/to/Masked-Action-Model
-export ROSE_FRANKA_INFER_ROOT="$ROSE_MASKED_ACTION_ROOT/mam-realworld-infer"
-```
-
-For simulation, install `uv` and run the [setup script](scripts/setup_env.sh) after setting the checkout paths. The script installs the simulation dependencies and detects local ManiSkill and LeRobot packages.
-
-```bash
-bash scripts/setup_env.sh --profile sim
-```
+- **[SARM](https://github.com/xdofai/opensarm)** · We adapt SARM ([Chen et al., 2026a](https://arxiv.org/abs/2509.25358)) to estimate task progress from frozen CLIP image and text features and proprioceptive states. We refer to this progress module as `STPM` in the [configurations](configs/base.yaml).
+- **[Polymetis](https://github.com/facebookresearch/fairo/tree/main/polymetis)** · For real-world experiments, we use Meta’s Polymetis to interface with the Franka R3 arm and its two-finger gripper.
 
 <a id="datasets-and-checkpoints"></a>
 ## 📦 Datasets And Checkpoints
