@@ -30,12 +30,12 @@
 
 <p align="center">
   <a href="https://robotic-spatiotemporal-editing.github.io/rose.github.io/">
-    <img src="assets/readme/overview.webp" width="100%" alt="RoSE represents points, paths, orientations, and keyposes as partial action sequences. The policy fills in the missing coordinates.">
+    <img src="assets/readme/overview.webp" width="100%" alt="Unified spatiotemporal control via action inpainting. Masked Action Space represents model-generated and human-provided references as partial specifications of temporal Cartesian actions.">
   </a>
 </p>
 
 <p align="center"><em>
-RoSE lets you specify where a robot should go, how its gripper should turn, and when each edit matters. The Inpainting Policy completes the motion from these partial references and the robot’s observations.
+Spatiotemporal control references, such as keypoints, flows, orientations, and keyposes, can be viewed as partial specifications of the same temporal Cartesian action space. We introduce the Masked Action Space (MAP) interface to unify these action references and formulate controllable manipulation as an action inpainting problem. Our Inpainting Policy (IP) reconstructs missing action dimensions of the end-effector by combining progress-guided alignment with multi-mask training.
 </em></p>
 
 <a id="citation"></a>
@@ -80,11 +80,11 @@ python -m pytest -q tests
 ```
 
 <a id="quick-start"></a>
-### Build a motion reference on CPU
+### Masked Action Space (MAP)
 
-A waypoint, a path, and a grasp pose each specify different entries in the same trajectory. **Masked Action Space (MAP)** stores that trajectory as a `T × 7` array of end-effector positions, orientations, and gripper states. A Boolean mask marks exactly which entries the user supplies.
+We use normalized task progress `p′ ∈ [0, 1]` as the temporal coordinate. At each reference location, the action vector is `(x, y, z, θx, θy, θz, d)`. The first six dimensions describe the gripper pose and `d` denotes the gripper state. Each scalar action entry is a spatiotemporal action token. A [binary mask](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=4) specifies which tokens are supplied.
 
-Define a five-point path in the horizontal plane. At 50% progress, add a height constraint. The policy can still choose the wrist orientation and gripper state throughout the motion.
+The following CPU example combines **2D flow** with a **3D keypoint**. The flow specifies Cartesian `(x, y)` coordinates along the reference trajectory. At `p′ = 0.5`, the keypoint additionally specifies `z`.
 
 ```python
 import numpy as np
@@ -105,7 +105,7 @@ window = build_map_window(
 print(window.mask.astype(int))
 ```
 
-Each `1` marks a coordinate you supplied. Read the three rows at 25%, 50%, and 75% progress from top to bottom.
+The local MAP window contains three reference locations at normalized task progress `0.25`, `0.50`, and `0.75`. A mask entry of `1` indicates a supplied value and `0` indicates an unspecified entry.
 
 ```text
 [[1 1 0 0 0 0 0]
@@ -113,7 +113,7 @@ Each `1` marks a coordinate you supplied. Read the three rows at 25%, 50%, and 7
  [1 1 0 0 0 0 0]]
 ```
 
-Try `MaskSpec("flow_3d")` instead. All three rows now fix the height, including the zeros. See [the mask definitions](src/rose/data/masks.py) for keyposes, orientations, gripper commands, and mixed references.
+With `MaskSpec("flow_3d")`, all three position coordinates are visible along the trajectory. The [structured mask types](src/rose/data/masks.py) also include 2D and 3D keypoints, keyposes, orientations, and gripper states. Image-space references must first be mapped into the action coordinate system.
 
 <a id="backends"></a>
 ### Third-party dependencies
@@ -149,6 +149,8 @@ bash scripts/setup_env.sh --profile sim
 <a id="datasets-and-checkpoints"></a>
 ## 📦 Datasets And Checkpoints
 
+For the [simulation experiments](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=6), we construct action references by masking demonstration trajectories, without collecting additional reference annotations. Pairing each demonstration with multiple mask configurations provides diverse reference conditions while preserving its observations and target actions.
+
 The repository includes [experiment records](outputs/rose-paper-dec10/results.json) and [reproduction instructions](BASELINE_REPRODUCTION.md). **Demonstrations and pretrained policy weights are not bundled.** The platform configurations inherit from [`configs/base.yaml`](configs/base.yaml).
 
 | Platform | Input data | Default prepared directory |
@@ -175,30 +177,35 @@ rose-preprocess --config configs/real/franka.yaml --dry-run \
 
 ### Inpainting Policy
 
-[![RoSE estimates task progress, selects a local reference window, and reconstructs action chunks from different masks during training.](assets/readme/method.webp)](https://robotic-spatiotemporal-editing.github.io/rose.github.io/#method)
+[![Inpainting Policy. A progress network anchors a local MAP window and masked action chunk. The base model predicts the missing action tokens.](assets/readme/method.webp)](https://robotic-spatiotemporal-editing.github.io/rose.github.io/#method)
 
-1. **Align by task progress.** The robot may reach the cup at different times on different runs. A [progress estimator](src/rose/progress/stpm.py) identifies the current stage from images and robot state. That estimate selects a [window of nearby references](src/rose/progress/window.py).
-2. **Learn to fill in the motion.** The [Inpainting Policy (IP)](src/rose/models/ip.py) trains on multiple masks of each demonstration. The same trajectory can teach the policy to follow a path, meet a waypoint, or satisfy a combination of constraints.
+**Progress-guided sliding window of MAP.** We use normalized task progress to align references with policy execution because execution speed can vary across rollouts. Given camera observations and proprioceptive information, a [progress network](src/rose/progress/stpm.py) predicts the current task progress. The progress estimate selects a [local MAP window](src/rose/progress/window.py) that provides nearby reference context for action generation.
 
-### ManiSkill
+**Masked action reconstruction.** The [Inpainting Policy](src/rose/models/ip.py) generates complete Cartesian action chunks conditioned on visual observations, robot state, and the local MAP window. A 2D convolutional encoder maps the window to a 128-dimensional feature vector. We concatenate this vector with visual and proprioceptive features to condition the denoising network.
 
-We train a separate diffusion transformer on 500 demonstrations for each of three tasks, **LiftPegUpright**, **PickCube**, and **PokeCube**. The [mask study](scripts/maniskill_paper_suite_20261102/) uses 100 demonstrations per task. See the [joint training script](ops/joint.py) for the full experiment protocol.
+**Multimodal joint training.** We train the Inpainting Policy with [three complementary mask patterns](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=5). The α-pattern consists of structured spatiotemporal control signals. The β-pattern provides no action reference. The γ-pattern introduces random token-level masks.
+
+### Single-task joint training on ManiSkill
+
+Each task uses a separate policy trained on 500 demonstrations with heterogeneous spatiotemporal masks. We use a Diffusion Transformer (DiT) backbone for **LiftPegUpright**, **PickCube**, and **PokeCube**. [Joint training](ops/joint.py) uses 300,000 updates with a global batch size of 128 and a learning rate of `5e-5`.
+
+In the [action-inpainting study](scripts/maniskill_paper_suite_20261102/), each policy is trained on 100 demonstrations per task for 100,000 iterations. Each visibility and mask-type configuration is evaluated on 80 held-out episodes per task.
 
 ```bash
 rose-train --config configs/sim/maniskill.yaml --dry-run
 ```
 
-### LIBERO-10
+### Multi-task joint training on LIBERO-10
 
-One language-conditioned U-Net policy handles all ten tasks. The [two-stage training script](ops/policy.py) first applies random masks, then continues training with a mixture of structured references.
+We train a shared language-conditioned policy with a U-Net backbone on the official LIBERO-10 dataset. In [two-stage joint training](ops/policy.py), we first train across all ten tasks with random masks. We then continue training with a mixture of structured masks spanning different reference modalities and sparsity levels. Training uses 180,000 updates with a global batch size of 96 and a learning rate of `1e-4`.
 
 ```bash
 rose-train --config configs/sim/libero.yaml --dry-run
 ```
 
-### Franka R3
+### Control with real-world references
 
-The cup-placement and liquid-pouring tasks use separate policies. The [Franka configuration](configs/real/franka.yaml) specifies absolute end-effector commands at 15 Hz.
+For real-world experiments, we use [Franka R3 robotic arms](configs/real/franka.yaml) with two-finger grippers. A calibrated RealSense D455 camera provides the third-person view and a ZED-M camera provides the wrist view. The robotic arm operates at a policy frequency of 15 Hz using absolute end-effector commands. We train task-specific Inpainting Policies (IP) and use Diffusion Policy (DP) as the base policy.
 
 ```bash
 rose-train --config configs/real/franka.yaml --dry-run
@@ -209,9 +216,9 @@ Each command previews the selected backend. Configure that backend’s dataset, 
 <a id="evaluation"></a>
 ## 📊 Evaluation
 
-### Simulation and robot inference
+### Simulation and real-world experiments
 
-Set the checkpoint and evaluation parameters in the external backend. The [ManiSkill metrics script](ops/table1_ms.py) and [LIBERO evaluation suite](scripts/libero_paper_suite_20261104/) document how the benchmark runs are scored.
+We evaluate our policy on 15 tasks across [ManiSkill](ops/table1_ms.py), [LIBERO-10](scripts/libero_paper_suite_20261104/), and real-world environments. Set the checkpoint and evaluation parameters in the external backend before running the corresponding launcher.
 
 ```bash
 rose-eval --config configs/sim/maniskill.yaml --dry-run
@@ -219,35 +226,41 @@ rose-eval --config configs/sim/libero.yaml --dry-run
 rose-infer --config configs/real/franka.yaml --dry-run
 ```
 
-[IP-RePaint](src/rose/models/repaint.py) applies edits to a pretrained diffusion policy at inference time. At each denoising step it restores the supplied entries at the current noise level. This variant requires no additional policy training.
+### Inpainting via RePaint
+
+We apply [IP-RePaint](src/rose/models/repaint.py) directly at inference time to the baseline DP and DiT policies. At each reverse denoising step, we replace the known entries in the action chunk with the reference values at the corresponding noise level. At the last denoising step, we overwrite the known tokens with clean reference values. This strategy requires no additional policy training.
 
 <a id="results"></a>
-### Results reported in the paper
+### Unified control via joint training
 
-[Table 1 of the paper](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=8) evaluates three task-specific policies on ManiSkill and one shared policy on LIBERO-10. **Success rate (SR)** measures task completion. **Control error (CE)** measures how close the trajectory comes to each reference in the specified dimensions.
+[Table 1](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=8) reports success rate and control error across reference types, averaged over the top three checkpoints for each metric. ManiSkill uses a separate policy for each task, whereas LIBERO-10 uses a shared multitask policy.
 
-| Method | ManiSkill SR ↑ | ManiSkill CE ↓ | LIBERO-10 SR ↑ | LIBERO-10 CE ↓ |
+We report **task success rate (SR)** to evaluate task completion. **Control error (CE)** quantifies how closely the generated trajectory follows the prescribed control signals. We define CE as the average L2 distance from each control signal to its closest matching trajectory point in the specified action dimensions.
+
+| Method | ManiSkill SR ↑ | ManiSkill CE(all) ↓ | LIBERO-10 SR ↑ | LIBERO-10 CE(all) ↓ |
 |:--|--:|--:|--:|--:|
-| Diffusion Policy | 75.11% | — | 60.00% | — |
+| Diffusion Policy (DP) | 75.11% | — | 60.00% | — |
 | DiT Policy | 91.67% | — | 59.67% | — |
-| Spatiotemporal Conditioning | 76.67% | 0.041 | 50.67% | 0.060 |
+| Spatiotemporal Conditioning (STC) | 76.67% | 0.041 | 50.67% | 0.060 |
 | **IP** | **92.67%** | 0.023 | **64.67%** | 0.045 |
 | **IP-RePaint** | 80.04% | **0.014** | 51.33% | **0.026** |
 
-**IP** had the highest success rate on both benchmarks. **IP-RePaint** followed the references more closely but completed fewer tasks.
+The Inpainting Policy achieves the highest average success rates of **92.67%** on ManiSkill and **64.67%** on LIBERO-10. The training-free RePaint variant further reduces CE by **39.1%** and **42.2%**, respectively, demonstrating a trade-off between control accuracy and task completion.
 
-In the [Franka experiments](https://robotic-spatiotemporal-editing.github.io/rose.github.io/#demos), the mean distance from the cup to its target was **44.3 mm**. The mean tube tilt error was **7.8°**.
+In the [real-world experiments](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=9), the cup-to-reference-point distance ranges from 18.2 to 63.7 mm, with an average of **44.3 mm**. In the liquid-pouring task, the tube-tilt error remains below 8°, with a mean of **7.8°**.
 
 <details>
-<summary><strong>What happens when the policy sees a new combination of references?</strong></summary>
+<summary><strong>Mask-type breakdown and generalization to the unseen Mix0 mask</strong></summary>
 
-The paper held out the `mix0` mask during training. It combines a dense 2D path with three 3D waypoints and one full 7D keypose. IP achieved **80.56%** success on this combination in [Figure 5](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=8). You can construct this mask with `build_mask(actions, MaskSpec("mix0"))` on a trajectory of at least four rows.
+[Figure 5](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=8) reports a success rate of **80.56%** for the Inpainting Policy on **Mix0**, a composition excluded from joint training. Mix0 combines dense 2D flow, one 7D pose, and three 3D points. We evaluate the trained policy without additional fine-tuning.
+
+Use `build_mask(actions, MaskSpec("mix0"))` with at least four reference locations.
 
 </details>
 
-### Reproduction results
+### Reproduction results in this repository
 
-In a [separate ManiSkill run](BASELINE_REPRODUCTION.md), IP reached **95.67% SR** and **0.0704 CE**. Success was 3.00 percentage points higher than in the paper, and control error was about three times as large. The [evaluation script](ops/table1_ms.py) selects the three best checkpoints per task for each metric independently. The reproduction log lists the 500-demonstration LIBERO-10 rerun and Franka replication as pending.
+The [reproduction log](BASELINE_REPRODUCTION.md) reports **95.67% SR** and **0.0704 CE(all)** for IP on ManiSkill. The corresponding values in Table 1 are **92.67%** and **0.023**. The [evaluation script](ops/table1_ms.py) selects the three best checkpoints for each metric independently and averages the results across the three tasks. The log lists the 500-demonstration LIBERO-10 rerun and the real-world evaluation as pending.
 
 <details>
 <summary><strong>Verify the ManiSkill success rate from the saved runs</strong></summary>
@@ -270,18 +283,20 @@ print(f"{mean(scores):.2%}")  # 95.67%
 <a id="visualization"></a>
 ## 🎞️ Visualization
 
-In the [interactive 3D viewer](https://robotic-spatiotemporal-editing.github.io/rose.github.io/mam-demo.html), choose a reference, watch the recorded motion, then inspect the rollout in 3D.
+**Human-in-the-loop control.** The Robotic Spatiotemporal Editing system accepts a variable number of user-provided references, each associated with a reference type and a progress value that specifies when the constraint should be applied. The system converts all references into a unified Masked Action Space for policy inference.
 
-In the first pair below, the yellow point marks the cup’s destination. In the second pair, the dashed lines show the tube orientation and the requested tilt.
+The [interactive 3D viewer](https://robotic-spatiotemporal-editing.github.io/rose.github.io/mam-demo.html) shows how the selected reference guides policy execution.
+
+In the **cup-arrangement task**, the references determine how the cup is grasped and where it is placed on the plate. In the **liquid-pouring task**, orientation references specify the tube’s tilt angle and thereby regulate the dispensed volume.
 
 <table>
   <tr>
-    <td align="center" width="50%"><a href="https://robotic-spatiotemporal-editing.github.io/rose.github.io/assets/videos/cup-left-pure.mp4"><img src="assets/readme/cup-left.webp" width="100%" alt="Franka places the blue cup on the yellow target at the left of the plate"></a><br><strong>Position</strong> · Left target</td>
-    <td align="center" width="50%"><a href="https://robotic-spatiotemporal-editing.github.io/rose.github.io/assets/videos/cup-right-pure.mp4"><img src="assets/readme/cup-right.webp" width="100%" alt="Franka places the blue cup on the yellow target at the right of the plate"></a><br><strong>Position</strong> · Right target</td>
+    <td align="center" width="50%"><a href="https://robotic-spatiotemporal-editing.github.io/rose.github.io/assets/videos/cup-left-pure.mp4"><img src="assets/readme/cup-left.webp" width="100%" alt="Franka places the blue cup on the yellow target at the left of the plate"></a><br><strong>Cup arrangement</strong> · Left target</td>
+    <td align="center" width="50%"><a href="https://robotic-spatiotemporal-editing.github.io/rose.github.io/assets/videos/cup-right-pure.mp4"><img src="assets/readme/cup-right.webp" width="100%" alt="Franka places the blue cup on the yellow target at the right of the plate"></a><br><strong>Cup arrangement</strong> · Right target</td>
   </tr>
   <tr>
-    <td align="center"><a href="https://robotic-spatiotemporal-editing.github.io/rose.github.io/assets/videos/water-theta-1-pure.mp4"><img src="assets/readme/pour-1.webp" width="100%" alt="The gripper rotates the tube toward the first reference angle above a beaker"></a><br><strong>Orientation</strong> · Tilt θ₁</td>
-    <td align="center"><a href="https://robotic-spatiotemporal-editing.github.io/rose.github.io/assets/videos/water-theta-3-pure.mp4"><img src="assets/readme/pour-3.webp" width="100%" alt="The gripper rotates the tube toward a steeper reference angle"></a><br><strong>Orientation</strong> · Tilt θ₃</td>
+    <td align="center"><a href="https://robotic-spatiotemporal-editing.github.io/rose.github.io/assets/videos/water-theta-1-pure.mp4"><img src="assets/readme/pour-1.webp" width="100%" alt="The gripper rotates the tube toward the first reference angle above a beaker"></a><br><strong>Liquid pouring</strong> · Tilt θ₁</td>
+    <td align="center"><a href="https://robotic-spatiotemporal-editing.github.io/rose.github.io/assets/videos/water-theta-3-pure.mp4"><img src="assets/readme/pour-3.webp" width="100%" alt="The gripper rotates the tube toward a steeper reference angle"></a><br><strong>Liquid pouring</strong> · Tilt θ₃</td>
   </tr>
 </table>
 <p align="center"><sub>Franka R3 experiments at 2× speed. Select a clip for the original recording or <a href="https://robotic-spatiotemporal-editing.github.io/rose.github.io/#demos">watch all seven demonstrations</a>.</sub></p>
@@ -289,9 +304,11 @@ In the first pair below, the yellow point marks the cup’s destination. In the 
 <a id="known-limitations"></a>
 ## ⚠️ Known Limitations
 
-- **Late references.** In the [cup-placement experiment](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=10), success fell below 30% when the only reference came at the end of the motion.
-- **Timing.** Control error uses the closest point in the trajectory. A low error alone cannot establish that the robot reached a reference at the requested time.
-- **Portability.** Scripts in [`ops/`](ops/) use machine-specific paths and Slurm settings. Adapt them to your environment. A successful dry run does not validate the dataset, weights, simulator, or hardware.
+- **Sparse late-stage supervision.** With three or more reference points, the policy achieves success rates above 93% in the [cup-arrangement task](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=9). When only a single reference is provided at the final progress point, the task completion rate falls below 30%.
+- **Control error.** Each signal is matched to its closest trajectory point. The [metric](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=18) measures reference proximity and does not assess alignment to a prescribed timestep.
+- **Inpainting strategy.** Alternatives such as classifier-free guidance and ControlNet-style conditioning [remain unexplored](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=10).
+
+**Implementation note.** Scripts in [`ops/`](ops/) use machine-specific paths and Slurm settings. A successful dry run does not validate the dataset, weights, simulator, or hardware.
 
 <a id="acknowledgements"></a>
 ## 🙏 Acknowledgements
