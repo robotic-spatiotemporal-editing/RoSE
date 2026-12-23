@@ -35,7 +35,7 @@
 </p>
 
 <p align="center"><em>
-Spatiotemporal control references, such as keypoints, flows, orientations, and keyposes, can be viewed as partial specifications of the same temporal Cartesian action space. We introduce the Masked Action Space (MAP) interface to unify these action references and formulate controllable manipulation as an action inpainting problem. Our Inpainting Policy (IP) reconstructs missing action dimensions of the end-effector by combining progress-guided alignment with multi-mask training.
+We study how to incorporate control signals into action generation for robotic manipulation so that robot behavior can be constrained and controlled in both space and time.
 </em></p>
 
 <a id="citation"></a>
