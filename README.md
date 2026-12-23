@@ -35,7 +35,7 @@
 </p>
 
 <p align="center"><em>
-We study how to incorporate control signals into action generation for robotic manipulation so that robot behavior can be constrained and controlled in both space and time.
+We study how to add control signals to action generation for robotic manipulation so that robot behavior can be constrained and controlled in both space and time.
 </em></p>
 
 <a id="citation"></a>
