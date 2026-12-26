@@ -123,8 +123,8 @@ Download the released data and policies from [hebu2024/RoSE on Hugging Face](htt
 |---|---|---|
 | ManiSkill joint training | LiftPegUpright, PickCube and PokeCube each have a best checkpoint for DiT, STC and IP. | [`checkpoints/maniskill/joint`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints/maniskill/joint) |
 | ManiSkill mask ablations | The Figure 4 archive includes PokeCube checkpoints for two 3D-point mask settings. | [`checkpoints/maniskill/fig4`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints/maniskill/fig4) |
-| LIBERO-500 | The checkpoint index identifies the best and final steps for DP, DiT, STC and both IP stages. | [`checkpoints/libero/500/README.md`](https://huggingface.co/datasets/hebu2024/RoSE/blob/main/checkpoints/libero/500/README.md) |
-| LIBERO-1000 | The DiT directory contains policy weights organized by training step. | [`checkpoints/libero/1000/dit/checkpoints`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints/libero/1000/dit/checkpoints) |
+| LIBERO-500 | The checkpoint index identifies the best steps for DP, DiT, STC and both IP stages. | [`checkpoints/libero/500/README.md`](https://huggingface.co/datasets/hebu2024/RoSE/blob/main/checkpoints/libero/500/README.md) |
+| LIBERO-1000 | The index lists the best DP and DiT checkpoints by evaluation success rate. | [`checkpoints/libero/1000/README.md`](https://huggingface.co/datasets/hebu2024/RoSE/blob/main/checkpoints/libero/1000/README.md) |
 
 <a id="training"></a>
 ## 🏋️ Training
