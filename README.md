@@ -131,16 +131,15 @@ For the [simulation experiments](https://robotic-spatiotemporal-editing.github.i
 | Experiment | Data source and split | Default prepared directory |
 |:--|:--|:--|
 | [ManiSkill](configs/sim/maniskill.yaml) | LiftPegUpright, PickCube and PokeCube use task-specific trajectories and RGB replays. The [upstream task archives](https://huggingface.co/datasets/haosulab/ManiSkill_Demonstrations/tree/d674485bbffdd533914e52d272fdda34c0515608/demos) provide reference demonstrations. Exact reproduction splits and replays have no public release link yet. | `outputs/datasets/maniskill` |
-| [LIBERO-10](configs/sim/libero.yaml), 500 demonstrations | [Training source](https://huggingface.co/datasets/hebu2024/libero10_mam/tree/77040d298d409d32a9c05b3fc27dcc5decf591ec/libero10_500_train) and [official evaluation source](https://huggingface.co/datasets/hebu2024/libero10_mam/tree/77040d298d409d32a9c05b3fc27dcc5decf591ec/libero10_100_eval_official). The reproduction uses 50 held-out episodes, reference-mask variants and alignment corrections to 15 training demonstrations. The corrected training set has no public release link yet. | `outputs/datasets/libero` |
+| [LIBERO-10](configs/sim/libero.yaml), 500 demonstrations | [Training source](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/libero/libero10_500_train) and [official evaluation source](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/libero/libero10_100_eval_official). The reproduction uses 50 held-out episodes, reference-mask variants and alignment corrections to 15 training demonstrations. The corrected training set has no public release link yet. | `outputs/datasets/libero` |
 | LIBERO-10, 1,000-demonstration comparison | [Training source](https://huggingface.co/datasets/DanTim05/mam-libero/tree/46598f4b6131aad61ed9e39259929f977c15b8c7) and [evaluation source](https://huggingface.co/datasets/DanTim05/mam-libero-eval/tree/61c26978986b685cab980d73618b7944290d7825). | Separate comparison split |
-| [Franka R3](configs/real/franka.yaml) | The [Franka dataset](https://huggingface.co/datasets/hebu2024/franka_mam/tree/39c7065de4308d39a11b2bc83e69b286a19cc0d2) includes a raw HDF5 recording set for 50 front-grasp demonstrations and processed LeRobot directories. A dataset release covering both cup arrangement and pouring in Figure 6 has not been verified. | `outputs/datasets/franka` |
+| [Franka R3](configs/real/franka.yaml) | The [Franka dataset](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/franka) includes a raw HDF5 recording set for 50 front-grasp demonstrations and processed LeRobot directories. A dataset release covering both cup arrangement and pouring in Figure 6 has not been verified. | `outputs/datasets/franka` |
 
 To download the LIBERO-10 source splits with the Hugging Face CLI:
 
 ```bash
-hf download hebu2024/libero10_mam --repo-type dataset \
-    --revision 77040d298d409d32a9c05b3fc27dcc5decf591ec \
-    --include 'libero10_500_train/*' --include 'libero10_100_eval_official/*' \
+hf download hebu2024/RoSE --repo-type dataset \
+    --include 'datasets/libero/libero10_500_train/*' --include 'datasets/libero/libero10_100_eval_official/*' \
     --local-dir data/libero_source
 ```
 
