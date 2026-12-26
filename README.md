@@ -121,6 +121,16 @@ With `MaskSpec("flow_3d")`, all three position coordinates are visible along the
 - **[SARM](https://github.com/xdofai/opensarm)** · We adapt SARM ([Chen et al., 2026a](https://arxiv.org/abs/2509.25358)) to estimate task progress from frozen CLIP image and text features and proprioceptive states. We refer to this progress module as `STPM` in the [configurations](configs/base.yaml).
 - **[Polymetis](https://github.com/facebookresearch/fairo/tree/main/polymetis)** · For real-world experiments, we use Meta’s Polymetis to interface with the Franka R3 arm and its two-finger gripper.
 
+The platform launchers use external source checkouts. Set the variable for the platform you are running and install its backend dependencies in the active environment.
+
+| Platform | Environment variable | Required backend |
+|---|---|---|
+| ManiSkill | `ROSE_MANISKILL_ROOT` | ManiSkill checkout containing `examples/baselines/diffusion_policy_debug/`, including `run_mam.sh` and `run_eval_inpaint.sh` |
+| LIBERO-10 | `ROSE_LEROBOT_ROOT` | LeRobot checkout with the MAM training, policy and evaluation modules |
+| Franka | `ROSE_MASKED_ACTION_ROOT` | Masked-Action-Model checkout containing `franka_train/` and `mam-realworld-infer/run_infer.sh` |
+
+For example, set `export ROSE_MANISKILL_ROOT=/absolute/path/to/ManiSkill` before using a ManiSkill launcher. Set the task, dataset and output directory in the selected backend before starting training. Relative paths passed to an external launcher resolve from the backend checkout.
+
 <a id="datasets-and-checkpoints"></a>
 ## 📦 Datasets And Checkpoints
 
@@ -157,16 +167,16 @@ The reproduction weights are archived. Public model downloads are pending. For M
 
 IP step counts are cumulative. Use the fine-tuned stage for the final IP policy. RePaint reuses the selected policy weights at inference. The separate 1,000-demonstration DP and DiT runs each have a 180,000-step final checkpoint. Franka policy downloads are pending verification.
 
-### Preview preprocessing
+### Preprocessing
 
-Replace the example paths with your files. The commands below use `--dry-run` to print the external command without launching it. Some launchers check for the external scripts even in this mode.
+Run the examples from the RoSE repository root in the environment for your platform. Replace the example paths with absolute paths to your files. The commands below execute their backends. To preview the backend command, append `--dry-run` to a `rose-*` launcher.
 
 ```bash
-rose-preprocess --config configs/sim/maniskill.yaml --dry-run \
+rose-preprocess --config configs/sim/maniskill.yaml \
     --set data.raw_demo_h5=/path/to/trajectory.h5 \
     --set data.raw_demo_json=/path/to/trajectory.json
 
-rose-preprocess --config configs/real/franka.yaml --dry-run \
+rose-preprocess --config configs/real/franka.yaml \
     --set data.raw_demo_h5=/path/to/franka.h5
 ```
 
@@ -190,26 +200,30 @@ Each task uses a separate policy trained on 500 demonstrations with heterogeneou
 In the [action-inpainting study](scripts/maniskill_paper_suite_20261102/), each policy is trained on 100 demonstrations per task for 100,000 iterations. Each visibility and mask-type configuration is evaluated on 80 held-out episodes per task.
 
 ```bash
-rose-train --config configs/sim/maniskill.yaml --dry-run
+rose-train --config configs/sim/maniskill.yaml
 ```
 
 ### Multi-task joint training on LIBERO-10
 
 We train a shared language-conditioned policy with a U-Net backbone on the official LIBERO-10 dataset. In [two-stage joint training](scripts/libero_paper_suite_20261104/configs/), we first train across all ten tasks with random masks. We then continue training with a mixture of structured masks spanning different reference modalities and sparsity levels. Training uses 180,000 updates with a global batch size of 96 and a learning rate of `1e-4`.
 
+Set the absolute dataset, CLIP, per-task STPM and output paths in [ip_random.json](scripts/libero_paper_suite_20261104/configs/ip_random.json). Run the first stage in the patched LeRobot environment.
+
 ```bash
-rose-train --config configs/sim/libero.yaml --dry-run
+export PYTHONPATH="$ROSE_LEROBOT_ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
+ROSE_STOP_AT_STEP=90000 python scripts/libero_paper_suite_20261104/train.py \
+    --config_path=scripts/libero_paper_suite_20261104/configs/ip_random.json
 ```
+
+For the second stage, the [experiment worker](scripts/libero_paper_suite_20261104/worker.py) seeds the mixed-mask configuration from the full 90,000-step checkpoint, including optimizer state, and resumes to step 180,000.
 
 ### Control with real-world references
 
 For real-world experiments, we use [Franka R3 robotic arms](configs/real/franka.yaml) with two-finger grippers. A calibrated RealSense D455 camera provides the third-person view and a ZED-M camera provides the wrist view. The robotic arm operates at a policy frequency of 15 Hz using absolute end-effector commands. We train task-specific Inpainting Policies (IP) and use Diffusion Policy (DP) as the base policy.
 
 ```bash
-rose-train --config configs/real/franka.yaml --dry-run
+rose-train --config configs/real/franka.yaml
 ```
-
-Each command previews the selected backend. Configure that backend’s dataset, task, and output paths before removing `--dry-run` to start training.
 
 <a id="evaluation"></a>
 ## 📊 Evaluation
@@ -219,9 +233,14 @@ Each command previews the selected backend. Configure that backend’s dataset, 
 We evaluate our policy on 15 tasks across [ManiSkill](scripts/maniskill_paper_suite_20261102/table1_ms.py), [LIBERO-10](scripts/libero_paper_suite_20261104/), and real-world environments. Set the checkpoint and evaluation parameters in the external backend before running the corresponding launcher.
 
 ```bash
-rose-eval --config configs/sim/maniskill.yaml --dry-run
-rose-eval --config configs/sim/libero.yaml --dry-run
-rose-infer --config configs/real/franka.yaml --dry-run
+rose-eval --config configs/sim/maniskill.yaml
+rose-eval --config configs/sim/libero.yaml
+```
+
+For live Franka inference, configure the policy checkpoint, cameras and robot connection in `mam-realworld-infer/run_infer.sh`, then run the hardware launcher.
+
+```bash
+rose-infer --config configs/real/franka.yaml
 ```
 
 ### Inpainting via RePaint
