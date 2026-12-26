@@ -106,30 +106,23 @@ The simulation sections below list the platform-specific training dependencies. 
 <a id="datasets-and-checkpoints"></a>
 ## 📦 Datasets And Checkpoints
 
-For the [simulation experiments](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=6), we construct action references by masking demonstration trajectories, without collecting additional reference annotations. Pairing each demonstration with multiple mask configurations provides diverse reference conditions while preserving its observations and target actions.
-
 ### Demonstrations
 
-| Experiment | Data source and split | Default prepared directory |
-|:--|:--|:--|
-| [ManiSkill](configs/sim/maniskill.yaml) | LiftPegUpright, PickCube and PokeCube use task-specific trajectories and RGB replays. The [upstream task archives](https://huggingface.co/datasets/haosulab/ManiSkill_Demonstrations/tree/d674485bbffdd533914e52d272fdda34c0515608/demos) provide reference demonstrations. [Released trajectories, replays and available prepared splits](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/maniskill) are organized by task. Some generated splits survive only as manifests. | `outputs/datasets/maniskill` |
-| [LIBERO-10](configs/sim/libero.yaml), 500 demonstrations | [Training source](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/libero/libero10_500_train) and [official evaluation source](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/libero/libero10_100_eval_official). The reproduction uses 50 held-out episodes, reference-mask variants and alignment corrections to 15 training demonstrations. The corrected training set has no public release link yet. | `outputs/datasets/libero` |
-| LIBERO-10, 1,000-demonstration comparison | [Training source](https://huggingface.co/datasets/DanTim05/mam-libero/tree/46598f4b6131aad61ed9e39259929f977c15b8c7) and [evaluation source](https://huggingface.co/datasets/DanTim05/mam-libero-eval/tree/61c26978986b685cab980d73618b7944290d7825). | Separate comparison split |
-| [Franka R3](configs/real/franka.yaml) | The [Franka dataset](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/franka) includes a raw HDF5 recording set for 50 front-grasp demonstrations and processed LeRobot directories. A dataset release covering both cup arrangement and pouring in Figure 6 has not been verified. | `outputs/datasets/franka` |
+| Experiment | Data | Hugging Face path |
+|---|---|---|
+| ManiSkill | RGB trajectories cover LiftPegUpright, PickCube and PokeCube. | [`datasets/maniskill/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/maniskill) |
+| LIBERO-500 | The source splits contain 500 training and 100 evaluation demonstrations. | [`datasets/libero/libero10_500_train/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/libero/libero10_500_train) · [`datasets/libero/libero10_100_eval_official/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/libero/libero10_100_eval_official) |
+| LIBERO-1000 | The dataset-size comparison uses 1,000 training demonstrations and a separate evaluation split. | [`DanTim05/mam-libero`](https://huggingface.co/datasets/DanTim05/mam-libero/tree/46598f4b6131aad61ed9e39259929f977c15b8c7) · [`DanTim05/mam-libero-eval`](https://huggingface.co/datasets/DanTim05/mam-libero-eval/tree/61c26978986b685cab980d73618b7944290d7825) |
+| Franka R3 | The collection includes raw HDF5 recordings and processed LeRobot datasets. | [`datasets/franka/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/franka) |
 
 ### Policy checkpoints
 
-Download the available reproduction weights from the [RoSE checkpoint directory](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints). For ManiSkill, the archive contains task-specific DiT, STC and IP policies for LiftPegUpright, PickCube and PokeCube, plus selected Figure 4 checkpoints. For LIBERO-10, each policy is shared across the ten tasks.
-
-| LIBERO-10, 500 demonstrations | Best checkpoint (step) | Final checkpoint (step) |
-|:--|--:|--:|
-| DP | 135,000 | 200,000 |
-| DiT | 180,000 | 200,000 |
-| STC | 174,000 | 300,000 |
-| IP, random-mask pretraining | 80,000 | 90,000 |
-| IP, structured-reference fine-tuning | 150,000 | 180,000 |
-
-IP step counts are cumulative. Use the fine-tuned stage for the final IP policy. RePaint reuses the selected policy weights at inference. The separate 1,000-demonstration DP and DiT runs each have a 180,000-step final checkpoint. Franka policy downloads are pending verification.
+| Experiment | Weights | Hugging Face path |
+|---|---|---|
+| ManiSkill joint training | Each task has its own DiT, STC and IP policies. | [`checkpoints/maniskill/joint/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints/maniskill/joint) |
+| ManiSkill mask ablations | Figure 4 checkpoints are grouped by task and mask configuration. | [`checkpoints/maniskill/fig4/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints/maniskill/fig4) |
+| LIBERO-500 | The index lists the best and final steps for DP, DiT, STC and both IP stages. | [`checkpoints/libero/500/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints/libero/500) |
+| LIBERO-1000 | The comparison uses DP and DiT policies trained for 180,000 steps. | [`checkpoints/libero/1000/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints/libero/1000) |
 
 <a id="training"></a>
 ## 🏋️ Training
