@@ -106,23 +106,25 @@ The simulation sections below list the platform-specific training dependencies. 
 <a id="datasets-and-checkpoints"></a>
 ## 📦 Datasets And Checkpoints
 
+Download the released data and policies from [hebu2024/RoSE on Hugging Face](https://huggingface.co/datasets/hebu2024/RoSE).
+
 ### Demonstrations
 
-| Experiment | Data | Hugging Face path |
+| Experiment | Contents | Hugging Face path |
 |---|---|---|
-| ManiSkill | RGB trajectories cover LiftPegUpright, PickCube and PokeCube. | [`datasets/maniskill/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/maniskill) |
-| LIBERO-500 | The source splits contain 500 training and 100 evaluation demonstrations. | [`datasets/libero/libero10_500_train/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/libero/libero10_500_train) · [`datasets/libero/libero10_100_eval_official/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/libero/libero10_100_eval_official) |
-| LIBERO-1000 | The dataset-size comparison uses 1,000 training demonstrations and a separate evaluation split. | [`DanTim05/mam-libero`](https://huggingface.co/datasets/DanTim05/mam-libero/tree/46598f4b6131aad61ed9e39259929f977c15b8c7) · [`DanTim05/mam-libero-eval`](https://huggingface.co/datasets/DanTim05/mam-libero-eval/tree/61c26978986b685cab980d73618b7944290d7825) |
-| Franka R3 | The collection includes raw HDF5 recordings and processed LeRobot datasets. | [`datasets/franka/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/franka) |
+| ManiSkill | The three task folders contain RGB trajectory replays in HDF5 with matching JSON metadata. | [`datasets/maniskill`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/maniskill) |
+| LIBERO-500 | The release includes 500 training demonstrations and the official 100-demonstration evaluation split. | [`datasets/libero/libero10_500_train`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/libero/libero10_500_train) · [`datasets/libero/libero10_100_eval_official`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/libero/libero10_100_eval_official) |
+| LIBERO-1000 | The 1,000-demonstration training split is available in LeRobot format. | [`datasets/libero/libero10_1000_train`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/libero/libero10_1000_train) |
+| Franka R3 | The release contains raw front-grasp recordings and two processed LeRobot datasets. | [`datasets/franka`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/datasets/franka) |
 
 ### Policy checkpoints
 
-| Experiment | Weights | Hugging Face path |
+| Experiment | Contents | Hugging Face path |
 |---|---|---|
-| ManiSkill joint training | Each task has its own DiT, STC and IP policies. | [`checkpoints/maniskill/joint/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints/maniskill/joint) |
-| ManiSkill mask ablations | Figure 4 checkpoints are grouped by task and mask configuration. | [`checkpoints/maniskill/fig4/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints/maniskill/fig4) |
-| LIBERO-500 | The index lists the best and final steps for DP, DiT, STC and both IP stages. | [`checkpoints/libero/500/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints/libero/500) |
-| LIBERO-1000 | The comparison uses DP and DiT policies trained for 180,000 steps. | [`checkpoints/libero/1000/`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints/libero/1000) |
+| ManiSkill joint training | LiftPegUpright, PickCube and PokeCube each have a best checkpoint for DiT, STC and IP. | [`checkpoints/maniskill/joint`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints/maniskill/joint) |
+| ManiSkill mask ablations | The Figure 4 archive includes PokeCube checkpoints for two 3D-point mask settings. | [`checkpoints/maniskill/fig4`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints/maniskill/fig4) |
+| LIBERO-500 | The checkpoint index identifies the best and final steps for DP, DiT, STC and both IP stages. | [`checkpoints/libero/500/README.md`](https://huggingface.co/datasets/hebu2024/RoSE/blob/main/checkpoints/libero/500/README.md) |
+| LIBERO-1000 | The DiT directory contains policy weights organized by training step. | [`checkpoints/libero/1000/dit/checkpoints`](https://huggingface.co/datasets/hebu2024/RoSE/tree/main/checkpoints/libero/1000/dit/checkpoints) |
 
 <a id="training"></a>
 ## 🏋️ Training
