@@ -68,15 +68,10 @@ If you use RoSE in your research, please cite [our paper](rose6.pdf).
 
 ### Environment
 
-Use **Python 3.10+** for the core package or **Python 3.12** for the simulation setup. In Bash, create a virtual environment and run the tests.
+Use **Python 3.10+** for the core package or **Python 3.12** for the simulation setup. From the cloned repository, create the core environment and run its tests.
 
 ```bash
-git clone https://github.com/robotic-spatiotemporal-editing/RoSE.git
-cd RoSE
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e ".[dev]"
-python -m pytest -q tests
+bash scripts/reproduce/setup.sh
 ```
 
 <a id="quick-start"></a>
@@ -86,23 +81,8 @@ We use normalized task progress `p′ ∈ [0, 1]` as the temporal coordinate. At
 
 The following CPU example combines **2D flow** with a **3D keypoint**. The flow specifies Cartesian `(x, y)` coordinates along the reference trajectory. At `p′ = 0.5`, the keypoint additionally specifies `z`.
 
-```python
-import numpy as np
-from rose.data import MaskSpec, build_mask
-from rose.progress import build_map_window, build_progress
-
-path = np.zeros((5, 7), dtype=np.float32)
-path[:, 0] = np.linspace(0.20, 0.40, 5)
-path[:, 1] = 0.10
-values, known = build_mask(path, MaskSpec("flow_2d"))
-
-values[2, 2] = 0.25  # Set z at the midpoint.
-known[2, 2] = True
-
-window = build_map_window(
-    values, known, build_progress(5), current_progress=0.5, backward=1, forward=2
-)
-print(window.mask.astype(int))
+```bash
+.venv/bin/python scripts/reproduce/map_example.py
 ```
 
 The local MAP window contains three reference locations at normalized task progress `0.25`, `0.50`, and `0.75`. A mask entry of `1` indicates a supplied value and `0` indicates an unspecified entry.
@@ -166,32 +146,10 @@ IP step counts are cumulative. Use the fine-tuned stage for the final IP policy.
 
 ### ManiSkill joint training and mask ablations
 
-Run the following in Bash from a fresh checkout, with a CUDA-enabled PyTorch installation and ManiSkill 3.0.0b22. Each task has a separate policy. The first command in the loop builds the 500/100 split, prepares the reference masks, trains STPM and trains joint IP for 300,000 updates. The second trains the DiT and STC baselines on the same source episodes. The third runs the DP baseline, paired RePaint evaluation, and the Figure 4 catalog (14 masked policies and one unconditional DiT per task, 100 training demonstrations, 80 evaluation episodes and 100,000 updates per policy). It also writes the per-task mask and training-curve reports for Figure 5.
+In a CUDA-enabled PyTorch environment, set `ROSE_MANISKILL_ROOT` to your ManiSkill 3.0.0b22 checkout. One run prepares the trajectories, trains STPM and the IP, DiT, STC and DP policies for all three tasks, evaluates RePaint, and runs the Figure 4 mask ablations and Figure 5 reports.
 
 ```bash
-set -e
-export ROSE_ROOT="$PWD"
-export ROSE_MANISKILL_ROOT="${ROSE_MANISKILL_ROOT:?Set this to your ManiSkill checkout}"
-python -m pip install -e "$ROSE_MANISKILL_ROOT"
-python -m pip install tyro==1.0.16 diffusers==0.35.2 transformers==5.20.1 omegaconf wandb tensorboard einops matplotlib huggingface_hub
-hf download openai/clip-vit-base-patch32 --local-dir "$ROSE_MANISKILL_ROOT/pretrained/clip-vit-base-patch32"
-hf download hebu2024/RoSE --repo-type dataset --include 'datasets/maniskill/*/replay-*/*' --include 'datasets/maniskill/LiftPegUpright-v1/joint_original_order/trajectory.rgb*' --local-dir data/rose-release
-
-ms_data="$ROSE_ROOT/data/rose-release/datasets/maniskill"
-for task in LiftPegUpright-v1 PickCube-v1 PokeCube-v1; do
-    case "$task" in
-        LiftPegUpright-v1) replay=joint_original_order ;;
-        PickCube-v1) replay=replay-4240025-0 ;;
-        PokeCube-v1) replay=replay-4240084-0 ;;
-    esac
-    rgb="$ms_data/$task/$replay/trajectory.rgb.pd_ee_pose.physx_cpu.h5"
-    test -s "$rgb" && test -s "${rgb%.h5}.json" || exit 1
-    mam="$ROSE_ROOT/outputs/mam_lift_poke_20261101/$task"
-    args=(--task "$task" --gpu 0 --maniskill "$ROSE_MANISKILL_ROOT")
-    python scripts/mam_lift_poke_20261101/pipeline.py "${args[@]}" --source "$rgb"
-    python scripts/dit_stc_20261102/pipeline.py "${args[@]}" --mam-work "$mam"
-    python scripts/maniskill_paper_suite_20261102/worker.py "${args[@]}" --mam-work "$mam"
-done
+bash scripts/reproduce/maniskill.sh
 ```
 
 Each task directory under `outputs/maniskill_paper_suite_20261102/` contains the individual run logs and a `report/` directory. The [experiment catalog](scripts/maniskill_paper_suite_20261102/catalog.json) lists every Figure 4 mask and ratio. The reproduction reconstructs its prepared HDF5 splits from the released RGB trajectories and JSON metadata.
@@ -201,44 +159,13 @@ Each task directory under `outputs/maniskill_paper_suite_20261102/` contains the
 Use a separate Python 3.12 environment with CUDA PyTorch. From the RoSE checkout, install the MAM backend and apply the training patch to the pinned revision. It supports the two-stage schedule and gradient accumulation used by the training worker.
 
 ```bash
-set -e
-export ROSE_ROOT="$PWD"
-export ROSE_LEROBOT_ROOT="$PWD/.backends/lerobot_mam"
-git clone https://github.com/hebu24/lerobot_mam.git "$ROSE_LEROBOT_ROOT"
-git -C "$ROSE_LEROBOT_ROOT" checkout ff2520b34e260791f8098234b4aa37e2096193ee
-git -C "$ROSE_LEROBOT_ROOT" apply "$PWD/scripts/libero_paper_suite_20261104/runtime.patch"
-python -m pip install -e "$ROSE_LEROBOT_ROOT[mam]"
-export ROSE_CLIP_ROOT="$ROSE_ROOT/data/clip-vit-base-patch32"
-hf download openai/clip-vit-base-patch32 --local-dir "$ROSE_CLIP_ROOT"
-
-suite=scripts/libero_paper_suite_20261104
-data="$ROSE_ROOT/data/libero_paper_20261104"
-export LIBERO_ASSETS_PATH="$data/assets"
-export LIBERO_CONFIG_PATH="$data/libero_config"
-hf download hebu2024/RoSE --repo-type dataset --include 'datasets/libero/libero10_500_train/*' --include 'datasets/libero/libero10_100_eval_official/*' --local-dir data/rose-release
-mkdir -p "$data" "$LIBERO_CONFIG_PATH"
-ln -s "$ROSE_ROOT/data/rose-release/datasets/libero" "$data/source"
-hf download lerobot/libero-assets --repo-type dataset --revision 0b3ea86be5fe169d0fd036ae63d1070ec09e90f6 --local-dir "$LIBERO_ASSETS_PATH"
-python "$suite/prepare_data.py" --data "$data"
-python - <<'PY'
-import json, os
-from importlib.util import find_spec
-from pathlib import Path
-root = Path(next(iter(find_spec("libero").submodule_search_locations))) / "libero"
-config = dict(benchmark_root=str(root), bddl_files=str(root/"bddl_files"),
-              init_states=str(root/"init_files"), assets=os.environ["LIBERO_ASSETS_PATH"],
-              datasets=str(Path(os.environ["LIBERO_CONFIG_PATH"]).parent))
-(Path(os.environ["LIBERO_CONFIG_PATH"])/"config.yaml").write_text(json.dumps(config))
-PY
+bash scripts/reproduce/prepare_libero.sh
 ```
 
 Train the ten task-specific progress estimators once. Run each baseline with the same references, then run both stages of IP in order. The random-mask stage stops at 90,000 steps. The mixed-mask stage restores that checkpoint, including optimizer state, and continues to 180,000 cumulative steps. The workers write their commands, logs and checkpoints under `outputs/libero_paper_suite_20261104/`.
 
 ```bash
-set -e
-for experiment in stpm dp dit stc ip_random ip_refmix; do
-    python scripts/libero_paper_suite_20261104/worker.py --gpu 0 --experiment "$experiment"
-done
+bash scripts/reproduce/libero_joint.sh
 ```
 
 These commands prepare the released LIBERO-500 source with the repository's mask generator. The archived training run also applied alignment corrections to 15 demonstrations. The corrected training inputs are required for an exact replay of that run.
@@ -248,47 +175,15 @@ These commands prepare the released LIBERO-500 source with the repository's mask
 For the separate 1,000-demonstration comparison, run the two reference-free baselines in the same prepared LIBERO environment. Four processes each use a batch of 24, giving a global batch of 96. Evaluate the final checkpoint on the pinned set of held-out initial states. To reproduce the checkpoint-selection sweep, run the same evaluator on each retained step directory.
 
 ```bash
-set -e
-hf download DanTim05/mam-libero --repo-type dataset --revision 46598f4b6131aad61ed9e39259929f977c15b8c7 --local-dir data/libero1000/train
-hf download DanTim05/mam-libero-eval --repo-type dataset --revision 61c26978986b685cab980d73618b7944290d7825 --local-dir data/libero1000/eval
-export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
-suite=scripts/libero_paper_suite_20261104
-for method in dp dit; do
-    accelerate launch --multi_gpu --num_processes 4 --mixed_precision bf16 \
-        -m lerobot.scripts.lerobot_train --config_path="$suite/configs/${method}_1000.json"
-    for episodes in 50 100; do
-        python "$suite/evaluate_1000.py" --episodes "$episodes" \
-            --checkpoint "outputs/libero1000/$method/checkpoints/180000/pretrained_model" \
-            --output "outputs/evaluation/libero1000/${method}_${episodes}.json"
-    done
-done
+bash scripts/reproduce/libero_1000.sh
 ```
 
 ### Franka R3 cup arrangement and liquid pouring
 
-Run the following once for each task in the Franka backend environment. Set `RAW_DEMO_H5` to its HDF5 recording with absolute end-effector actions, `TASK_NAME` to a distinct run name and `TASK_DESCRIPTION` to the instruction used for that task. Set the camera and state fields in the backend to match the recording. Supply the task reference types and ratios as JSON arrays in the environment. The paper uses frozen DINOv2 ViT-S/14 features from both cameras and a U-Net with widths 256, 512 and 1024. DP and IP train separately. IP also uses the task-specific STPM checkpoint.
+Run the following once for each task in the Franka backend environment. Set `RAW_DEMO_H5` to its HDF5 recording with absolute end-effector actions, `TASK_NAME` to a distinct run name and `TASK_DESCRIPTION` to the instruction used for that task. Set `ROSE_MASKED_ACTION_ROOT` to the training checkout. Export `CAMERA_NAMES`, `MASK_TYPE_LIST` and `MASK_RATIO_LIST` for the recording and reference condition. The paper uses frozen DINOv2 ViT-S/14 features from both cameras and a U-Net with widths 256, 512 and 1024. DP and IP train separately. IP also uses the task-specific STPM checkpoint.
 
 ```bash
-set -e
-: "${ROSE_MASKED_ACTION_ROOT:?Set the absolute path to the Franka training checkout}"
-: "${RAW_DEMO_H5:?Set the absolute path to the task recording}"
-: "${TASK_NAME:?Set the task name}" "${TASK_DESCRIPTION:?Set the task instruction}"
-out="$PWD/outputs/franka/$TASK_NAME"
-export RAW_DEMO_H5 TASK_NAME TASK_DESCRIPTION
-export PYTHON_BIN="$(command -v python)"
-export NOISE_MODEL=Unet UNET_DIMS="256 512 1024" VISION_ENCODER=dino2
-export DINO_MODEL_PATH="$PWD/data/dinov2-small"
-export VISION_CKPT="$PWD/data/clip-vit-base-patch32"
-hf download facebook/dinov2-small --local-dir "$DINO_MODEL_PATH"
-hf download openai/clip-vit-base-patch32 --local-dir "$VISION_CKPT"
-: "${MASK_TYPE_LIST:?Set the reference types for the task}" "${MASK_RATIO_LIST:?Set their retain ratios}"
-export MASK_TYPE_LIST MASK_RATIO_LIST
-: "${CAMERA_NAMES:?Set the two camera names as a list matching the HDF5 observations}"
-export CAMERA_NAMES
-backend="$ROSE_MASKED_ACTION_ROOT/franka_train"
-PREPROCESSED_DATA_DIR="$out/dp-data" EXP_NAME="${TASK_NAME}_dp" bash "$backend/run_train_baseline_franka.sh"
-DATASET_PATH="$RAW_DEMO_H5" OUTPUT_DIR="$out/stpm" bash "$backend/run_train_stpm_franka.sh"
-STPM_CONFIG_PATH="$out/stpm/config.yaml" STPM_CKPT_PATH="$out/stpm/checkpoints/reward_best.pt" PREPROCESSED_ROOT_DIR="$out/ip-data" EXP_NAME="${TASK_NAME}_ip" bash "$backend/run_train_mam_franka.sh"
+bash scripts/reproduce/franka.sh
 ```
 
 Both policy launchers run their own preprocessing. Exact Figure 6 rollouts require the original task recordings, calibrated cameras, robot controller and deployment configuration. The public Franka collection includes front-grasp demonstrations. Coverage of both original task sessions has yet to be verified.
@@ -298,42 +193,22 @@ Both policy launchers run their own preprocessing. Exact Figure 6 rollouts requi
 
 ### Paired evaluation and RePaint
 
-**ManiSkill.** Evaluate a retained DiT checkpoint twice with identical reference trajectories and seeds. The example uses PickCube. Set `task` to any of the three trained tasks and use a new output directory for each evaluation. Each mode evaluates 20 source episodes across five reference masks. The per-mode `metrics.json` contains the overall and per-mask scores, including Mix0.
+**ManiSkill.** Evaluate a retained DiT checkpoint twice with identical reference trajectories and seeds. The example uses PickCube. Pass a task name as the first argument and an optional fresh output directory as the second. Each mode evaluates 20 source episodes across five reference masks. The per-mode `metrics.json` contains the overall and per-mask scores, including Mix0.
 
 ```bash
-set -e
-task=PickCube-v1
-suite="$PWD/scripts/maniskill_paper_suite_20261102"
-dit="$PWD/scripts/dit_stc_20261102"
-run="$PWD/outputs/dit_stc_20261102/$task/runs/dit_500_md300k"
-mam="$PWD/outputs/mam_lift_poke_20261101/$task"
-export PYTHONPATH="$suite/source:$dit/source:$suite/dependencies:$suite:$dit:$ROSE_MANISKILL_ROOT${PYTHONPATH:+:$PYTHONPATH}"
-for mode in plain repaint; do
-    flags=()
-    if [ "$mode" = plain ]; then flags+=(--plain); fi
-    python "$suite/repaint_eval.py" --checkpoint "$run/checkpoints/latest.pt" \
-        --dit-run "$run" --mam-work "$mam" --sources 20 \
-        --output "$PWD/outputs/evaluation/$task/$mode" "${flags[@]}"
-done
+bash scripts/reproduce/maniskill_repaint.sh PickCube-v1
 ```
 
 **LIBERO-10.** In the prepared LIBERO environment, run the fixed-reference evaluator on a complete policy checkpoint. For DP and DiT the command evaluates both ordinary sampling and RePaint, writing the second set of results under `paired_repaint`. For STC it evaluates ordinary sampling. RePaint uses the trained weights directly.
 
 ```bash
-set -e
-export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
-for method in dp dit stc ip_refmix; do
-    python scripts/libero_paper_suite_20261104/evaluate.py \
-        --checkpoint "outputs/libero_paper_suite_20261104/$method/checkpoints/last/pretrained_model" \
-        --episodes 50 --output "outputs/evaluation/libero/${method}_50.json"
-done
+bash scripts/reproduce/libero_eval.sh
 ```
 
-**Franka.** Configure the trained policy, reference sequence, cameras and controller in the deployment checkout. Run the hardware launcher for each reference condition in the cup-arrangement and pouring experiments.
+**Franka.** Set `ROSE_FRANKA_INFER_ROOT` to the deployment checkout and configure the trained policy, reference sequence, cameras and controller there. Run the hardware launcher for each reference condition in the cup-arrangement and pouring experiments.
 
 ```bash
-export ROSE_FRANKA_INFER_ROOT="${ROSE_FRANKA_INFER_ROOT:?Set the deployment directory containing run_infer.sh}"
-rose-infer --config configs/real/franka.yaml
+bash scripts/reproduce/franka_infer.sh
 ```
 
 <a id="results"></a>
