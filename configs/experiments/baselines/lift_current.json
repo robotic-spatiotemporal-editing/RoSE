@@ -64,9 +64,9 @@
     "HF_HUB_OFFLINE": "1",
     "TRANSFORMERS_OFFLINE": "1"
   },
-  "source": "artifacts/baselines/source/dp_lift",
-  "dependency_source": "artifacts/baselines/dependencies_remote",
-  "overlay_source": "artifacts/baselines/source/overlay",
+  "source": "scripts/baselines/dp_lift",
+  "dependency_source": "scripts/baselines/dependencies",
+  "overlay_source": "scripts/baselines/overlay",
   "algorithm_constants": {
     "optimizer": "AdamW",
     "betas": [

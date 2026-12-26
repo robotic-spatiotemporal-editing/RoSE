@@ -1,4 +1,5 @@
 """Queue Lift/Pick fixed-policy old/new STPM pairs after GPU0's original lane."""
+import argparse
 import ast
 import datetime
 import hashlib
@@ -15,7 +16,9 @@ debug = root/'scripts/dense_mask_debug_20261108'
 here = root/'scripts/maniskill_paper_suite_20261102'
 dit = root/'scripts/dit_stc_20261102'
 work = root/'outputs/dense_mask_debug_20261108/CrossTask_rescaled_pair'
-inputs = json.loads((root/'artifacts/reproduction_check_20261108/hourly_2200/pair_inputs.json').read_text())
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--inputs', type=Path, required=True, help='JSON manifest of paired checkpoints and evaluation inputs')
+inputs = json.loads(parser.parse_args().inputs.read_text())
 for entry in inputs.values():
     assert (root/entry['checkpoint']).is_file()
     for key in ['demo_path','test_demo_path','eval_demo_metadata_path','action_norm_path','stpm_ckpt_path','stpm_config_path']:

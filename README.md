@@ -126,7 +126,7 @@ With `MaskSpec("flow_3d")`, all three position coordinates are visible along the
 
 For the [simulation experiments](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=6), we construct action references by masking demonstration trajectories, without collecting additional reference annotations. Pairing each demonstration with multiple mask configurations provides diverse reference conditions while preserving its observations and target actions.
 
-The repository includes [experiment records](results/maniskill.json) and [reproduction instructions](BASELINE_REPRODUCTION.md). **Demonstrations and pretrained policy weights are not bundled.** The platform configurations inherit from [`configs/base.yaml`](configs/base.yaml).
+The [reproduction report](BASELINE_REPRODUCTION.md) includes measured results and experiment details. **Demonstrations and pretrained policy weights are not bundled.** The platform configurations inherit from [`configs/base.yaml`](configs/base.yaml).
 
 | Platform | Input data | Default prepared directory |
 |:--|:--|:--|
@@ -236,24 +236,6 @@ Use `build_mask(actions, MaskSpec("mix0"))` with at least four reference locatio
 ### Reproduction results in this repository
 
 The [reproduction log](BASELINE_REPRODUCTION.md) reports **95.67% SR** and **0.0704 CE(all)** for IP on ManiSkill. The corresponding values in Table 1 are **92.67%** and **0.023**. The [evaluation script](scripts/maniskill_paper_suite_20261102/table1_ms.py) selects the three best checkpoints for each metric independently and averages the results across the three tasks. The log also includes the completed 500-demonstration LIBERO-10 runs.
-
-<details>
-<summary><strong>Verify the ManiSkill success rate from the saved runs</strong></summary>
-
-Run this from the repository root. The [run index](results/maniskill.json) stores success rates as fractions.
-
-```python
-import json
-from pathlib import Path
-from statistics import mean
-
-runs = json.loads(Path("results/maniskill.json").read_text())["runs"]
-tasks = ["LiftPegUpright-v1", "PickCube-v1", "PokeCube-v1"]
-scores = [runs[f"joint/{task}/runs/ip"]["top3_sr"] for task in tasks]
-print(f"{mean(scores):.2%}")  # 95.67%
-```
-
-</details>
 
 <a id="visualization"></a>
 ## 🎞️ Visualization

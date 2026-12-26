@@ -1,0 +1,20 @@
+{
+  "tmp/maniskill/paper/debug/data/PickCube-v1/train.h5": "607d1c97d30e03430b969c728bc2e64b078d992269aad6a875b65ff6a805ce10",
+  "tmp/maniskill/paper/debug/data/PickCube-v1/eval.h5": "97a984eb2f0646ea92d72fbe22585561ea4d155214e971b45e77c912d3faaee3",
+  "tmp/maniskill/paper/debug/data/PickCube-v1/eval.json": "7b82988c96f86d893397905c4ef0e58851b98d0f650099eef1ba8c1b9e38ed8f",
+  "tmp/maniskill/paper/debug/data/PickCube-v1/train.action_norm.json": "0c879116f7831a3a4a80c71d679c6a305c8d5ec391d058c467550ee6b5c8191d",
+  "tmp/maniskill/paper/debug/data/PickCube-v1/train.json": "13a257d8a4efb85e8b3bbb2d89a9523b5734b7629f26ab187bb7e78bea138902",
+  "tmp/maniskill/paper/debug/data/PokeCube-v1/train.h5": "2eddc506e5430df120b5fd7dbec6f6814f05e942eff3266772e1c47fa8b3b743",
+  "tmp/maniskill/paper/debug/data/PokeCube-v1/eval.h5": "b004e863c1425ad987e8a103b11b26c816d6264f58c82548534451f3ffda4b4b",
+  "tmp/maniskill/paper/debug/data/PokeCube-v1/eval.json": "e11ecd917a33d68d02d42ebf4b219cf4525f5eb3a678b55daf211f53a8d5d2ad",
+  "tmp/maniskill/paper/debug/data/PokeCube-v1/train.action_norm.json": "f0eda8cb78a50cf9c1df357fa4ba99e420fc066a07e906ef4aa1e87c94b770a8",
+  "tmp/maniskill/paper/debug/data/PokeCube-v1/train.json": "f10167b01e478e2fe9ad022bc14b9fde2b9602c662d90035bc96850104ac3bf4",
+  "tmp/maniskill/paper/baseline_round2/data/PokeCube-v1/train.h5": "164721399908eacabad19c29e2c638ac89c06a4755f8fb02890504a93e849b50",
+  "tmp/maniskill/paper/baseline_round2/data/PokeCube-v1/trim_manifest.json": "f5cb7a70cce76d90185c51d4194a1b240df826c56c8cd61ba805c184f4f05cd3",
+  "tmp/maniskill/paper/baseline_round2/data/PokeCube-v1/train.json": "e13259717ea8ee21b4d0e42ed8aeefab8dcbf09fe33f2c3ef2f4680ca3a2b6d4",
+  "tmp/maniskill/paper/debug/data/LiftPegUpright-v1/train.action_norm.json": "32da753b8efee3ce4035d48a9fda66d4c6b48bb76d7685bd00208220e1468d56",
+  "tmp/maniskill/paper/debug/data/LiftPegUpright-v1/eval.h5": "d5ca468579bcb97384bf0e88244008d26da33e564bc3729902e2dba95a0400bd",
+  "tmp/maniskill/paper/debug/data/LiftPegUpright-v1/train.h5": "23180e257a1cd1917a0c2e17ee64b9aa52a189719fdccc1449fd7f5b067d1ad6",
+  "tmp/maniskill/paper/debug/data/LiftPegUpright-v1/train.json": "caf7ce4286b56a2cc185b04f61005ba7a3056ebdf725d9d42e6e3c0f209a53e0",
+  "tmp/maniskill/paper/debug/data/LiftPegUpright-v1/eval.json": "4cf3d18b53b0a5b65b8aa74b11d47e5699bc4ab9b83fc87133784dc0ae7aae8b"
+}

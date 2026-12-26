@@ -27,7 +27,7 @@ def main():
     run = work / "runs" / cli.exp_name
     if run.exists():
         parser.error(f"Refusing to overwrite existing run: {run}")
-    manifest = json.loads((ROOT / "artifacts/baselines/source_sha256.json").read_text())
+    manifest = json.loads((ROOT / "configs/experiments/baselines/source_sha256.json").read_text())
     for name, expected in manifest.items():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != expected:
             raise ValueError(f"Archived source changed: {name}")
@@ -38,8 +38,7 @@ def main():
         if not Path(args[key]).is_file():
             raise FileNotFoundError(args[key])
     # Verify original data identity; full HDF5 hashes also detect altered labels/images.
-    data_manifest = json.loads((ROOT / "artifacts/baselines/remote_environment.json").read_text())["data"]
-    data_manifest.update(json.loads((ROOT / "artifacts/baselines/local_environment.json").read_text())["data"])
+    data_manifest = json.loads((ROOT / "configs/experiments/baselines/data_sha256.json").read_text())
     for key in ("demo_path", "eval_demo_path", "eval_demo_metadata_path"):
         path = Path(args[key])
         rel = str(path.relative_to(ROOT))
@@ -48,7 +47,7 @@ def main():
             with path.open("rb") as stream:
                 for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
                     digest.update(block)
-            if digest.hexdigest() != data_manifest[rel]["sha256"]:
+            if digest.hexdigest() != data_manifest[rel]:
                 raise ValueError(f"Data differs from archived experiment: {rel}")
     cmd = [cli.python, str(ROOT / config["source"] / "train_dp.py")]
     for key, value in args.items():

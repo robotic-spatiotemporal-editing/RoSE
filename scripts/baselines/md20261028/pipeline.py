@@ -35,8 +35,8 @@ env={k:v for k,v in os.environ.items() if not k.startswith('DP_')}
 env.update(CUDA_VISIBLE_DEVICES=a.gpu,PYTHONUNBUFFERED='1',OMP_NUM_THREADS='4',MKL_NUM_THREADS='4',
     WANDB_MODE='disabled',HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',
     MPLCONFIGDIR=str(work/'matplotlib'),VK_ICD_FILENAMES='/usr/share/vulkan/icd.d/nvidia_icd.json')
-env['PYTHONPATH']=os.pathsep.join(map(str,[ROOT/'artifacts/baselines/source/overlay',
-    ROOT/'artifacts/baselines/dependencies_remote',a.maniskill.resolve()]))
+env['PYTHONPATH']=os.pathsep.join(map(str,[ROOT/'scripts/baselines/overlay',
+    ROOT/'scripts/baselines/dependencies',a.maniskill.resolve()]))
 py=sys.executable
 status={'task':a.task,'gpu':a.gpu,'work':str(work),'supervisor_pid':os.getpid()}
 def stage(name,cmd):
@@ -78,7 +78,7 @@ def train(data,smoke=False):
         'visual_encoder':'PlainConv(global max pool); local implementation of resnet option',
         'evaluation':'synchronous, 1 CPU environment, 100 held-out resets; no original external worker',
         'source_sha256':{str(f.relative_to(ROOT)):hashlib.sha256(f.read_bytes()).hexdigest()
-            for directory in [HERE,ROOT/'artifacts/baselines/dependencies_remote',ROOT/'artifacts/baselines/source/overlay']
+            for directory in [HERE,ROOT/'scripts/baselines/dependencies',ROOT/'scripts/baselines/overlay']
             for f in directory.rglob('*.py')},'simulator_sha256':{str(f.relative_to(a.maniskill)):hashlib.sha256(f.read_bytes()).hexdigest() for f in (a.maniskill/'mani_skill').rglob('*.py')},
         'package_versions':{d.metadata['Name']:d.version for d in importlib.metadata.distributions() if d.metadata['Name']},
         'data_manifest':str(data/'manifest.json')},indent=2))

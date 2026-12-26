@@ -78,17 +78,9 @@ Thumbs.db
 # Matplotlib font caches copied into experiment snapshots.
 **/matplotlib/fontlist-v*.json
 
-# Local experiment outputs, deployment records, snapshots, and audits.
-# Keep these files on disk; remove already tracked outputs with git rm --cached.
-/artifacts/*
-# Baseline launchers require these archived sources and verification manifests.
-!/artifacts/baselines/
-/artifacts/baselines/*
-!/artifacts/baselines/source/
-!/artifacts/baselines/dependencies_remote/
-!/artifacts/baselines/source_sha256.json
-!/artifacts/baselines/local_environment.json
-!/artifacts/baselines/remote_environment.json
+# Generated experiment files.
+/artifacts/
+/results/
 
 # Machine-specific performance overrides and collection records.
 /scripts/maniskill_paper_suite_20261102/runtime_performance.json
