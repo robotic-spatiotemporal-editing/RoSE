@@ -140,7 +140,7 @@ To download the LIBERO-10 source splits with the Hugging Face CLI:
 ```bash
 hf download hebu2024/libero10_mam --repo-type dataset \
     --revision 77040d298d409d32a9c05b3fc27dcc5decf591ec \
-    --include 'libero10_500_train/*' 'libero10_100_eval_official/*' \
+    --include 'libero10_500_train/*' --include 'libero10_100_eval_official/*' \
     --local-dir data/libero_source
 ```
 
