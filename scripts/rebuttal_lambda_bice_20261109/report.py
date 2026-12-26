@@ -88,13 +88,12 @@ def main():
           '两项分量及95%区间见补算记录。')
     (out/'README.md').write_text('无噪声 λ 实验 BiCE 补算（2026-11-09）\n\n'+note+'\n\n'+table+'\n\n[逐组与核验记录](summary.json)；[CSV](results.csv)。\n')
     if a.update_docs:
-        targets=[(ROOT/'docs/Rebuttal.md','../outputs/rebuttal_lambda_bice_20261109/summary.json'),
-                 (old/'result_table.md','../rebuttal_lambda_bice_20261109/summary.json')]
-        for path,link in targets:
-            text=path.read_text();anchor=text.index('## Problem3:') if path.name=='Rebuttal.md' else 0
-            start=text.index('**无额外噪声**',anchor);stop=text.index('**参考 progress 噪声 σ=0.10**',start)
-            replacement='**无额外噪声**\n\n'+table+'\n\n'+note+f' [BiCE补算记录]({link})。\n\n'
-            path.write_text(text[:start]+replacement+text[stop:])
+        path=old/'result_table.md'
+        text=path.read_text()
+        link='../rebuttal_lambda_bice_20261109/summary.json'
+        start=text.index('**无额外噪声**');stop=text.index('**参考 progress 噪声 σ=0.10**',start)
+        replacement='**无额外噪声**\n\n'+table+'\n\n'+note+f' [BiCE补算记录]({link})。\n\n'
+        path.write_text(text[:start]+replacement+text[stop:])
         # Supplement the existing machine-readable report, leaving noisy rows unchanged.
         for row in original_summary['rows']:
             if row['condition']=='clean':

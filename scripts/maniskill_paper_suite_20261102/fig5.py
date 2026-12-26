@@ -2,11 +2,10 @@
 import json
 import math
 import os
-import sys
 from pathlib import Path
 from statistics import mean
 
-out = Path("/grogu/user/buh/outputs/rose-paper-dec10")
+out = Path(os.environ.get("ROSE_RESULTS_DIR", "outputs"))
 tasks = ("LiftPegUpright-v1", "PickCube-v1", "PokeCube-v1")
 steps = list(range(5000, 300001, 5000))
 groups = {"3D points": ["3D_points#1"], "7D poses": ["pose_motion_planning#0"],
@@ -104,7 +103,4 @@ def main():
     file.replace(out/"fig5.json")
 
 if __name__ == "__main__":
-    env = Path("/grogu/user/buh/envs/rose-paper-dec10-ms/.venv")
-    if Path(sys.prefix) != env:
-        os.execv(str(env/"bin/python"), [str(env/"bin/python"), __file__])
     main()

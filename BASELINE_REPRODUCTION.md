@@ -16,7 +16,7 @@
 
 ### 表 1 · ManiSkill
 
-500 条训练示范。每格为「复现 / 论文」成功率（%）。复现取各任务成功率最高三轮的均值（Top-3），再对三任务等权平均。[最佳权重与成绩索引](outputs/rose-paper-dec10/results.json)
+500 条训练示范。每格为「复现 / 论文」成功率（%）。复现取各任务成功率最高三轮的均值（Top-3），再对三任务等权平均。[最佳权重与成绩索引](results/maniskill.json)
 
 | 方法 | LiftPegUpright | PickCube | PokeCube | 三任务均值 |
 |---|---:|---:|---:|---:|
@@ -92,70 +92,9 @@
 
 论文 IP 的普通 CE(all) 为 0.045；论文 RePaint 行为 51.33% 和 0.026。四种方法的普通 SR 均高于原文。STC 的 CE(all) 为 0.07418，高于论文的 0.060。
 
-## 3. 复现命令
+## 3. 复现入口
 
-在 Grogu 已分配的 GPU 作业内运行。下列仓库脚本从项目根目录执行，使用已配置的模拟器环境和对应数据。
-
-```bash
-# 表 1：Lift、Poke 的 DP 与 IP。source-raw 是 solver 轨迹，IP 接收回放后的 RGB 数据。
-ms=${ROSE_MANISKILL_ROOT:-"$HOME/code/mam/ManiSkill"}
-for task in LiftPegUpright-v1 PokeCube-v1; do
-  data="outputs/baselines/md20261028/local_collection/$task/$task/motionplanning"
-  python scripts/baselines/md20261028/pipeline.py --task "$task" --gpu 0 \
-    --maniskill "$ms" --source-raw "$data/trajectory.h5"
-  python scripts/mam_lift_poke_20261101/pipeline.py --task "$task" --gpu 0 \
-    --maniskill "$ms" --source "$data/trajectory.rgb.pd_ee_pose.physx_cpu.h5"
-done
-
-# Pick IP：固定状态映射重训；第二条命令复评历史 300k 权重。
-python scripts/ip_pick_debug_20261101/train_fixed.py --tag PickCube_ip500_fixed_retrain --execute
-python scripts/ip_pick_debug_20261101/run_eval.py \
-  --checkpoint latest.pt --mode fixed --sources 20 --tag pick_ip300k_fixed100_reproduce
-
-# 第一条流水线训练 DiT、STC；第二条执行 Pick DP500、三任务 RePaint、
-# 图 4 的 DiT100 与各掩码训练，并导出图 5 可用检查点的分掩码 SR 和 CE。
-for task in LiftPegUpright-v1 PickCube-v1 PokeCube-v1; do
-  work="outputs/mam_lift_poke_20261101/$task"
-  if [ "$task" = PickCube-v1 ]; then work=outputs/ip_pick_md20261028; fi
-  python scripts/dit_stc_20261102/pipeline.py --task "$task" --gpu 0 --maniskill "$ms" --mam-work "$work"
-  python scripts/maniskill_paper_suite_20261102/worker.py --task "$task" --gpu 0 --maniskill "$ms" --mam-work "$work"
-done
-
-# 图 4：载入修正后的 STPM，重跑 Poke 的 3D 点 0.50。
-python scripts/dense_mask_debug_20261108/run_rescaled_policy.py --task PokeCube-v1 --gpu 0 --run fig4_3D_points_0p5
-```
-
-Grogu 正文部署的入口如下。ManiSkill 使用各任务回放数据；LIBERO 使用 500 示范和已完成的 10 个 STPM，IP 第二阶段读取第一阶段的 90k 权重。
-
-```bash
-cd ~/rose-paper-dec10
-for task in LiftPegUpright-v1 PickCube-v1 PokeCube-v1; do
-  bash ops/ms_train.sh joint "$task"  # 表 1、图 5 的联合训练
-  bash ops/ms_train.sh fig4 "$task"  # 图 4 修正版
-done
-for method in dp dit stc ip_random ip_refmix; do
-  bash ops/job.sh policy "$method"
-done
-
-# LIBERO-500 修正版，每种方法占一张卡。DP、DiT 从第 1001 步起用微批 32（有效批次 128）；
-# STC 从第 3001 步、IP 第一期从第 4001 步起用微批 24（有效批次 96）。
-# DP 95k、DiT 90k、STC 105k、IP 第二期 117k 断点后启用无损帧缓存和 8 个加载进程。
-bash ops/repair-dec20/run.sh dp  # dit、stc、ip_random、ip_refmix 同入口
-
-# LIBERO-10 的 1000 示范对照使用独立部署
-cd ~/RoSE_xmd
-bash scripts/train_libero1000_grogu.sh dp
-bash scripts/train_libero1000_grogu.sh dit
-```
-
-### LIBERO-500 代码位置
-
-| 用途 | 入口 |
-|---|---|
-| 训练和断点恢复 | [run.sh](ops/repair-dec20/run.sh) 启动 [train.py](ops/repair-dec20/train.py)，后者校验已有断点、选择微批大小并启动训练。 |
-| 数据修复与加速 | [dataset.py](ops/repair-dec20/dataset.py) 修复示范对齐；[fast_frames.py](ops/repair-dec20/fast_frames.py) 和 [train_cached.py](ops/repair-dec20/train_cached.py) 实现节点本地帧缓存。 |
-| 本批次验收与资源回收 | [reconcile_dec24.py](tmp/grogu_paper/reconcile_dec24.py) 核对完成回执和逐轮评测，计算 Top-3 指标，并管理这批实验的 Slurm 分配。历史迁移脚本 `switch_once.py` 和 `transfer-dec21.py` 含当时的作业编号。 |
-| Takeshi 归档 | [归档入口](tmp/grogu_paper/events/archive_batch.sh) 调用已完成方法和低空间归档脚本；[systemd 配置](ops/repair-dec20/systemd/) 提供对应定时器。 |
+[ManiSkill 实验](scripts/maniskill_paper_suite_20261102/)包含训练与评测入口。[LIBERO-10 实验](scripts/libero_paper_suite_20261104/)包含数据准备、各方法的配置和评测脚本。平台安装与启动步骤见[项目 README](README.md)。
 
 ## 4. 待完成实验
 

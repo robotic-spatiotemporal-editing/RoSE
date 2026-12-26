@@ -1,4 +1,4 @@
-"""BiCE exactly as defined in docs/Rebuttal.md, using shared normalized actions."""
+"""BiCE computed from shared normalized actions."""
 import numpy as np
 
 

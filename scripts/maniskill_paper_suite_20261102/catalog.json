@@ -1,8 +1,7 @@
 {
   "scope": "ManiSkill main text Table1 Figure4 Figure5 only; no supplemental-only ablations",
   "sources": [
-    "https://arxiv.org/html/2610.23002v1",
-    "docs/codex/\u5b9e\u9a8c\u8bad\u7ec3\u6307\u4ee4\u6c47\u603b_20261028.md"
+    "https://arxiv.org/html/2610.23002v1"
   ],
   "parameters_confirmed": "arXiv implementation details used only to specify main-text experiments",
   "figure4_masked_training_count": 42,

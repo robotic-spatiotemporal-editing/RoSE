@@ -126,7 +126,7 @@ With `MaskSpec("flow_3d")`, all three position coordinates are visible along the
 
 For the [simulation experiments](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=6), we construct action references by masking demonstration trajectories, without collecting additional reference annotations. Pairing each demonstration with multiple mask configurations provides diverse reference conditions while preserving its observations and target actions.
 
-The repository includes [experiment records](outputs/rose-paper-dec10/results.json) and [reproduction instructions](BASELINE_REPRODUCTION.md). **Demonstrations and pretrained policy weights are not bundled.** The platform configurations inherit from [`configs/base.yaml`](configs/base.yaml).
+The repository includes [experiment records](results/maniskill.json) and [reproduction instructions](BASELINE_REPRODUCTION.md). **Demonstrations and pretrained policy weights are not bundled.** The platform configurations inherit from [`configs/base.yaml`](configs/base.yaml).
 
 | Platform | Input data | Default prepared directory |
 |:--|:--|:--|
@@ -162,7 +162,7 @@ rose-preprocess --config configs/real/franka.yaml --dry-run \
 
 ### Single-task joint training on ManiSkill
 
-Each task uses a separate policy trained on 500 demonstrations with heterogeneous spatiotemporal masks. We use a Diffusion Transformer (DiT) backbone for **LiftPegUpright**, **PickCube**, and **PokeCube**. [Joint training](ops/joint.py) uses 300,000 updates with a global batch size of 128 and a learning rate of `5e-5`.
+Each task uses a separate policy trained on 500 demonstrations with heterogeneous spatiotemporal masks. We use a Diffusion Transformer (DiT) backbone for **LiftPegUpright**, **PickCube**, and **PokeCube**. [Joint training](scripts/maniskill_paper_suite_20261102/) uses 300,000 updates with a global batch size of 128 and a learning rate of `5e-5`.
 
 In the [action-inpainting study](scripts/maniskill_paper_suite_20261102/), each policy is trained on 100 demonstrations per task for 100,000 iterations. Each visibility and mask-type configuration is evaluated on 80 held-out episodes per task.
 
@@ -172,7 +172,7 @@ rose-train --config configs/sim/maniskill.yaml --dry-run
 
 ### Multi-task joint training on LIBERO-10
 
-We train a shared language-conditioned policy with a U-Net backbone on the official LIBERO-10 dataset. In [two-stage joint training](ops/policy.py), we first train across all ten tasks with random masks. We then continue training with a mixture of structured masks spanning different reference modalities and sparsity levels. Training uses 180,000 updates with a global batch size of 96 and a learning rate of `1e-4`.
+We train a shared language-conditioned policy with a U-Net backbone on the official LIBERO-10 dataset. In [two-stage joint training](scripts/libero_paper_suite_20261104/configs/), we first train across all ten tasks with random masks. We then continue training with a mixture of structured masks spanning different reference modalities and sparsity levels. Training uses 180,000 updates with a global batch size of 96 and a learning rate of `1e-4`.
 
 ```bash
 rose-train --config configs/sim/libero.yaml --dry-run
@@ -193,7 +193,7 @@ Each command previews the selected backend. Configure that backend’s dataset, 
 
 ### Simulation and real-world experiments
 
-We evaluate our policy on 15 tasks across [ManiSkill](ops/table1_ms.py), [LIBERO-10](scripts/libero_paper_suite_20261104/), and real-world environments. Set the checkpoint and evaluation parameters in the external backend before running the corresponding launcher.
+We evaluate our policy on 15 tasks across [ManiSkill](scripts/maniskill_paper_suite_20261102/table1_ms.py), [LIBERO-10](scripts/libero_paper_suite_20261104/), and real-world environments. Set the checkpoint and evaluation parameters in the external backend before running the corresponding launcher.
 
 ```bash
 rose-eval --config configs/sim/maniskill.yaml --dry-run
@@ -235,19 +235,19 @@ Use `build_mask(actions, MaskSpec("mix0"))` with at least four reference locatio
 
 ### Reproduction results in this repository
 
-The [reproduction log](BASELINE_REPRODUCTION.md) reports **95.67% SR** and **0.0704 CE(all)** for IP on ManiSkill. The corresponding values in Table 1 are **92.67%** and **0.023**. The [evaluation script](ops/table1_ms.py) selects the three best checkpoints for each metric independently and averages the results across the three tasks. The log lists the 500-demonstration LIBERO-10 rerun and the real-world evaluation as pending.
+The [reproduction log](BASELINE_REPRODUCTION.md) reports **95.67% SR** and **0.0704 CE(all)** for IP on ManiSkill. The corresponding values in Table 1 are **92.67%** and **0.023**. The [evaluation script](scripts/maniskill_paper_suite_20261102/table1_ms.py) selects the three best checkpoints for each metric independently and averages the results across the three tasks. The log also includes the completed 500-demonstration LIBERO-10 runs.
 
 <details>
 <summary><strong>Verify the ManiSkill success rate from the saved runs</strong></summary>
 
-Run this from the repository root. The [run index](outputs/rose-paper-dec10/results.json) stores success rates as fractions.
+Run this from the repository root. The [run index](results/maniskill.json) stores success rates as fractions.
 
 ```python
 import json
 from pathlib import Path
 from statistics import mean
 
-runs = json.loads(Path("outputs/rose-paper-dec10/results.json").read_text())["runs"]
+runs = json.loads(Path("results/maniskill.json").read_text())["runs"]
 tasks = ["LiftPegUpright-v1", "PickCube-v1", "PokeCube-v1"]
 scores = [runs[f"joint/{task}/runs/ip"]["top3_sr"] for task in tasks]
 print(f"{mean(scores):.2%}")  # 95.67%
@@ -282,8 +282,6 @@ In the **cup-arrangement task**, the references determine how the cup is grasped
 - **Sparse late-stage supervision.** With three or more reference points, the policy achieves success rates above 93% in the [cup-arrangement task](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=9). When only a single reference is provided at the final progress point, the task completion rate falls below 30%.
 - **Control error.** Each signal is matched to its closest trajectory point. The [metric](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=18) measures reference proximity and does not assess alignment to a prescribed timestep.
 - **Inpainting strategy.** Alternatives such as classifier-free guidance and ControlNet-style conditioning [remain unexplored](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=10).
-
-**Implementation note.** Scripts in [`ops/`](ops/) use machine-specific paths and Slurm settings. A successful dry run does not validate the dataset, weights, simulator, or hardware.
 
 <a id="acknowledgements"></a>
 ## 🙏 Acknowledgements

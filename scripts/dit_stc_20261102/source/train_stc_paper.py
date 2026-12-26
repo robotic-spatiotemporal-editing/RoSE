@@ -809,25 +809,6 @@ def record_eval(run_name, iteration, metrics):
 
 if __name__ == "__main__":
     args = tyro.cli(Args)
-    # Both the serial pipeline and the independent GPU worker use this entry.
-    # A handover after preemption always resumes the same canonical checkpoint.
-    work = Path.cwd()
-    if args.exp_name == "stc" and work.parent.samefile("/grogu/user/buh/outputs/rose-paper-dec10/joint"):
-        import fcntl
-        policy_lock = (work / "stc_training.lock").open("a")
-        fcntl.flock(policy_lock, fcntl.LOCK_EX)
-        if (work / "stc.done").exists():
-            sys.exit(0)
-        # A waiting supervisor can run immediately after training exits and
-        # just before joint.py writes the completion marker.
-        journal = work / "runs/stc/eval_metrics.jsonl"
-        if journal.exists():
-            rows = [json.loads(line) for line in journal.read_text().splitlines()]
-            if [row["iteration"] for row in rows] == list(range(args.eval_freq,args.total_iters+1,args.eval_freq)):
-                state = torch.load(work / "runs/stc/checkpoints/latest.pt", map_location="cpu", weights_only=False)
-                if state["iteration"] == args.total_iters and all(row.get("ce_all_l2") is not None for row in rows):
-                    sys.exit(0)
-
     if args.raw_demo_h5 is not None and len(args.raw_demo_h5.strip()) > 0:
         raise ValueError(
             "Subgoal condition expects preprocessed single-mask datasets. "
