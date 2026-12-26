@@ -141,33 +141,29 @@ Download the released data and policies from [hebu2024/RoSE on Hugging Face](htt
 
 ### ManiSkill joint training and mask ablations
 
-In a CUDA-enabled PyTorch environment, set `ROSE_MANISKILL_ROOT` to your ManiSkill 3.0.0b22 checkout. One run prepares the trajectories, trains STPM and the IP, DiT, STC and DP policies for all three tasks, evaluates RePaint, and runs the Figure 4 mask ablations and Figure 5 reports.
+Train policies for LiftPegUpright, PickCube and PokeCube, then evaluate RePaint and the mask ablations. Set `ROSE_MANISKILL_ROOT` to your ManiSkill 3.0.0b22 checkout in a CUDA-enabled PyTorch environment.
 
 ```bash
 bash scripts/reproduce/maniskill.sh
 ```
 
-Each task directory under `outputs/maniskill_paper_suite_20261102/` contains the individual run logs and a `report/` directory. The [experiment catalog](scripts/maniskill_paper_suite_20261102/catalog.json) lists every Figure 4 mask and ratio. The reproduction reconstructs its prepared HDF5 splits from the released RGB trajectories and JSON metadata.
-
 ### LIBERO-10 multi-task joint training
 
-Use a separate Python 3.12 environment with CUDA PyTorch. From the RoSE checkout, install the MAM backend and apply the training patch to the pinned revision. It supports the two-stage schedule and gradient accumulation used by the training worker.
+Prepare LIBERO-500 in a Python 3.12 environment with CUDA-enabled PyTorch. Exact replay of the archived run requires alignment corrections to 15 demonstrations.
 
 ```bash
 bash scripts/reproduce/prepare_libero.sh
 ```
 
-Train the ten task-specific progress estimators once. Run each baseline with the same references, then run both stages of IP in order. The random-mask stage stops at 90,000 steps. The mixed-mask stage restores that checkpoint, including optimizer state, and continues to 180,000 cumulative steps. The workers write their commands, logs and checkpoints under `outputs/libero_paper_suite_20261104/`.
+Train the baselines and a shared IP policy across ten tasks, using random masks first and structured references second.
 
 ```bash
 bash scripts/reproduce/libero_joint.sh
 ```
 
-These commands prepare the released LIBERO-500 source with the repository's mask generator. The archived training run also applied alignment corrections to 15 demonstrations. The corrected training inputs are required for an exact replay of that run.
-
 ### LIBERO-10 dataset-size comparison
 
-For the separate 1,000-demonstration comparison, run the two reference-free baselines in the same prepared LIBERO environment. Four processes each use a batch of 24, giving a global batch of 96. Evaluate the final checkpoint on the pinned set of held-out initial states. To reproduce the checkpoint-selection sweep, run the same evaluator on each retained step directory.
+In the prepared LIBERO environment, use four GPUs to train DP and DiT on 1,000 demonstrations and evaluate both on held-out episodes.
 
 ```bash
 bash scripts/reproduce/libero_1000.sh
@@ -175,13 +171,11 @@ bash scripts/reproduce/libero_1000.sh
 
 ### Franka R3 cup arrangement and liquid pouring
 
-Run the following once for each task in the Franka backend environment. Set `RAW_DEMO_H5` to its HDF5 recording with absolute end-effector actions, `TASK_NAME` to a distinct run name and `TASK_DESCRIPTION` to the instruction used for that task. Set `ROSE_MASKED_ACTION_ROOT` to the training checkout. Export `CAMERA_NAMES`, `MASK_TYPE_LIST` and `MASK_RATIO_LIST` for the recording and reference condition. The paper uses frozen DINOv2 ViT-S/14 features from both cameras and a U-Net with widths 256, 512 and 1024. DP and IP train separately. IP also uses the task-specific STPM checkpoint.
+Train DP and IP separately for each task using its recorded demonstrations. In the Franka environment, export `ROSE_MASKED_ACTION_ROOT`, `RAW_DEMO_H5`, `TASK_NAME`, `TASK_DESCRIPTION`, `CAMERA_NAMES`, `MASK_TYPE_LIST` and `MASK_RATIO_LIST`.
 
 ```bash
 bash scripts/reproduce/franka.sh
 ```
-
-Both policy launchers run their own preprocessing. Exact Figure 6 rollouts require the original task recordings, calibrated cameras, robot controller and deployment configuration. The public Franka collection includes front-grasp demonstrations. Coverage of both original task sessions has yet to be verified.
 
 <a id="evaluation"></a>
 ## 📊 Evaluation
