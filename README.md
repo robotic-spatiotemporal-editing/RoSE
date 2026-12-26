@@ -126,13 +126,37 @@ With `MaskSpec("flow_3d")`, all three position coordinates are visible along the
 
 For the [simulation experiments](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=6), we construct action references by masking demonstration trajectories, without collecting additional reference annotations. Pairing each demonstration with multiple mask configurations provides diverse reference conditions while preserving its observations and target actions.
 
-**Demonstrations and pretrained policy weights are not bundled.** The platform configurations inherit from [`configs/base.yaml`](configs/base.yaml).
+### Demonstrations
 
-| Platform | Input data | Default prepared directory |
+| Experiment | Data source and split | Default prepared directory |
 |:--|:--|:--|
-| [ManiSkill](configs/sim/maniskill.yaml) | RGB demonstrations in HDF5 with matching JSON metadata | `outputs/datasets/maniskill` |
-| [LIBERO-10](configs/sim/libero.yaml) | LeRobot dataset at `data/libero` with language instructions | `outputs/datasets/libero` |
-| [Franka R3](configs/real/franka.yaml) | Recorded HDF5 demonstrations with absolute end-effector actions | `outputs/datasets/franka` |
+| [ManiSkill](configs/sim/maniskill.yaml) | LiftPegUpright, PickCube and PokeCube use task-specific trajectories and RGB replays. The [upstream task archives](https://huggingface.co/datasets/haosulab/ManiSkill_Demonstrations/tree/d674485bbffdd533914e52d272fdda34c0515608/demos) provide reference demonstrations. Exact reproduction splits and replays have no public release link yet. | `outputs/datasets/maniskill` |
+| [LIBERO-10](configs/sim/libero.yaml), 500 demonstrations | [Training source](https://huggingface.co/datasets/hebu2024/libero10_mam/tree/77040d298d409d32a9c05b3fc27dcc5decf591ec/libero10_500_train) and [official evaluation source](https://huggingface.co/datasets/hebu2024/libero10_mam/tree/77040d298d409d32a9c05b3fc27dcc5decf591ec/libero10_100_eval_official). The reproduction uses 50 held-out episodes, reference-mask variants and alignment corrections to 15 training demonstrations. The corrected training set has no public release link yet. | `outputs/datasets/libero` |
+| LIBERO-10, 1,000-demonstration comparison | [Training source](https://huggingface.co/datasets/DanTim05/mam-libero/tree/46598f4b6131aad61ed9e39259929f977c15b8c7) and [evaluation source](https://huggingface.co/datasets/DanTim05/mam-libero-eval/tree/61c26978986b685cab980d73618b7944290d7825). | Separate comparison split |
+| [Franka R3](configs/real/franka.yaml) | The [Franka dataset](https://huggingface.co/datasets/hebu2024/franka_mam/tree/39c7065de4308d39a11b2bc83e69b286a19cc0d2) includes a raw HDF5 recording set for 50 front-grasp demonstrations and processed LeRobot directories. A dataset release covering both cup arrangement and pouring in Figure 6 has not been verified. | `outputs/datasets/franka` |
+
+To download the LIBERO-10 source splits with the Hugging Face CLI:
+
+```bash
+hf download hebu2024/libero10_mam --repo-type dataset \
+    --revision 77040d298d409d32a9c05b3fc27dcc5decf591ec \
+    --include 'libero10_500_train/*' 'libero10_100_eval_official/*' \
+    --local-dir data/libero_source
+```
+
+### Policy checkpoints
+
+The reproduction weights are archived. Public model downloads are pending. For ManiSkill, the archive contains task-specific DiT, STC and IP policies for LiftPegUpright, PickCube and PokeCube, plus selected Figure 4 checkpoints. For LIBERO-10, each policy is shared across the ten tasks.
+
+| LIBERO-10, 500 demonstrations | Best checkpoint (step) | Final checkpoint (step) |
+|:--|--:|--:|
+| DP | 135,000 | 200,000 |
+| DiT | 180,000 | 200,000 |
+| STC | 174,000 | 300,000 |
+| IP, random-mask pretraining | 80,000 | 90,000 |
+| IP, structured-reference fine-tuning | 150,000 | 180,000 |
+
+IP step counts are cumulative. Use the fine-tuned stage for the final IP policy. RePaint reuses the selected policy weights at inference. The separate 1,000-demonstration DP and DiT runs each have a 180,000-step final checkpoint. Franka policy downloads are pending verification.
 
 ### Preview preprocessing
 

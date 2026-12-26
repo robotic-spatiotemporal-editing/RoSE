@@ -95,3 +95,6 @@ Thumbs.db
 /third_party/CoppeliaSim*/
 /third_party/coppeliasim.tar.xz
 /third_party/3d_flowmatch_actor/
+
+# Local reproduction notes.
+/BASELINE_REPRODUCTION.md
