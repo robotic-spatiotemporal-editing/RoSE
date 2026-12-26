@@ -173,7 +173,7 @@ set -e
 export ROSE_ROOT="$PWD"
 export ROSE_MANISKILL_ROOT="${ROSE_MANISKILL_ROOT:?Set this to your ManiSkill checkout}"
 python -m pip install -e "$ROSE_MANISKILL_ROOT"
-python -m pip install tyro diffusers transformers omegaconf wandb tensorboard einops matplotlib huggingface_hub
+python -m pip install tyro==1.0.16 diffusers==0.35.2 transformers==5.20.1 omegaconf wandb tensorboard einops matplotlib huggingface_hub
 hf download openai/clip-vit-base-patch32 --local-dir "$ROSE_MANISKILL_ROOT/pretrained/clip-vit-base-patch32"
 hf download hebu2024/RoSE --repo-type dataset --include 'datasets/maniskill/*/replay-*/*' --include 'datasets/maniskill/LiftPegUpright-v1/joint_original_order/trajectory.rgb*' --local-dir data/rose-release
 
@@ -243,9 +243,30 @@ done
 
 These commands prepare the released LIBERO-500 source with the repository's mask generator. The archived training run also applied alignment corrections to 15 demonstrations. The corrected training inputs are required for an exact replay of that run.
 
+### LIBERO-10 dataset-size comparison
+
+For the separate 1,000-demonstration comparison, run the two reference-free baselines in the same prepared LIBERO environment. Four processes each use a batch of 24, giving a global batch of 96. Evaluate the final checkpoint on the pinned set of held-out initial states. To reproduce the checkpoint-selection sweep, run the same evaluator on each retained step directory.
+
+```bash
+set -e
+hf download DanTim05/mam-libero --repo-type dataset --revision 46598f4b6131aad61ed9e39259929f977c15b8c7 --local-dir data/libero1000/train
+hf download DanTim05/mam-libero-eval --repo-type dataset --revision 61c26978986b685cab980d73618b7944290d7825 --local-dir data/libero1000/eval
+export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
+suite=scripts/libero_paper_suite_20261104
+for method in dp dit; do
+    accelerate launch --multi_gpu --num_processes 4 --mixed_precision bf16 \
+        -m lerobot.scripts.lerobot_train --config_path="$suite/configs/${method}_1000.json"
+    for episodes in 50 100; do
+        python "$suite/evaluate_1000.py" --episodes "$episodes" \
+            --checkpoint "outputs/libero1000/$method/checkpoints/180000/pretrained_model" \
+            --output "outputs/evaluation/libero1000/${method}_${episodes}.json"
+    done
+done
+```
+
 ### Franka R3 cup arrangement and liquid pouring
 
-Run the following once for each task in the Franka backend environment. Set `RAW_DEMO_H5` to its HDF5 recording with absolute end-effector actions, `TASK_NAME` to a distinct run name and `TASK_DESCRIPTION` to the instruction used for that task. Set the camera and state fields in the backend to match the recording. DP and IP train separately. IP also uses the task-specific STPM checkpoint.
+Run the following once for each task in the Franka backend environment. Set `RAW_DEMO_H5` to its HDF5 recording with absolute end-effector actions, `TASK_NAME` to a distinct run name and `TASK_DESCRIPTION` to the instruction used for that task. Set the camera and state fields in the backend to match the recording. Supply the task reference types and ratios as JSON arrays in the environment. The paper uses frozen DINOv2 ViT-S/14 features from both cameras and a U-Net with widths 256, 512 and 1024. DP and IP train separately. IP also uses the task-specific STPM checkpoint.
 
 ```bash
 set -e
@@ -255,6 +276,15 @@ set -e
 out="$PWD/outputs/franka/$TASK_NAME"
 export RAW_DEMO_H5 TASK_NAME TASK_DESCRIPTION
 export PYTHON_BIN="$(command -v python)"
+export NOISE_MODEL=Unet UNET_DIMS="256 512 1024" VISION_ENCODER=dino2
+export DINO_MODEL_PATH="$PWD/data/dinov2-small"
+export VISION_CKPT="$PWD/data/clip-vit-base-patch32"
+hf download facebook/dinov2-small --local-dir "$DINO_MODEL_PATH"
+hf download openai/clip-vit-base-patch32 --local-dir "$VISION_CKPT"
+: "${MASK_TYPE_LIST:?Set the reference types for the task}" "${MASK_RATIO_LIST:?Set their retain ratios}"
+export MASK_TYPE_LIST MASK_RATIO_LIST
+: "${CAMERA_NAMES:?Set the two camera names as a list matching the HDF5 observations}"
+export CAMERA_NAMES
 backend="$ROSE_MASKED_ACTION_ROOT/franka_train"
 PREPROCESSED_DATA_DIR="$out/dp-data" EXP_NAME="${TASK_NAME}_dp" bash "$backend/run_train_baseline_franka.sh"
 DATASET_PATH="$RAW_DEMO_H5" OUTPUT_DIR="$out/stpm" bash "$backend/run_train_stpm_franka.sh"
@@ -307,7 +337,7 @@ rose-infer --config configs/real/franka.yaml
 ```
 
 <a id="results"></a>
-### Unified control via joint training
+### Published results for joint training
 
 [Table 1](https://robotic-spatiotemporal-editing.github.io/rose.github.io/paper/rose6.pdf#page=8) reports success rate and control error across reference types, averaged over the top three checkpoints for each metric. ManiSkill uses a separate policy for each task, whereas LIBERO-10 uses a shared multitask policy.
 

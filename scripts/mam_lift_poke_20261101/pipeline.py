@@ -2,7 +2,7 @@
 import argparse,datetime,fcntl,hashlib,importlib.metadata,json,os,subprocess,sys,time
 from pathlib import Path
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[1]
-p=argparse.ArgumentParser();p.add_argument('--task',required=True,choices=['LiftPegUpright-v1','PokeCube-v1']);p.add_argument('--gpu',required=True,choices=['0','1']);p.add_argument('--maniskill',type=Path,required=True);p.add_argument('--source',type=Path,required=True);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--task',required=True,choices=['LiftPegUpright-v1','PickCube-v1','PokeCube-v1']);p.add_argument('--gpu',required=True,choices=['0','1']);p.add_argument('--maniskill',type=Path,required=True);p.add_argument('--source',type=Path,required=True);a=p.parse_args()
 work=ROOT/'outputs/mam_lift_poke_20261101'/a.task;work.mkdir(exist_ok=True,parents=True)
 lock=(work/'pipeline.lock').open('w');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
 py=sys.executable

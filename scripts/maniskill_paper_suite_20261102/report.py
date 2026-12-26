@@ -18,7 +18,7 @@ def add_jsonl(path,method,scope='training evaluation'):
 for path in (work/'runs').glob('*/eval_metrics.jsonl'):add_jsonl(path,path.parent.name)
 up=ROOT/'outputs/dit_stc_20261102'/a.task
 for method in ['dit','stc']:add_jsonl(up/f'runs/{method}_500_md300k/eval_metrics.jsonl',method+'_joint')
-if a.task=='PickCube-v1':
+if a.task=='PickCube-v1' and a.mam_work.resolve()==ROOT/'outputs/ip_pick_md20261028':
  for path in (ROOT/'outputs/ip_pick_debug_20261101/runs').glob('*fixed100/eval_metrics.jsonl'):
   add_jsonl(path,'IP_joint','corrected retained checkpoints only; historical60-point curve invalid')
 else:

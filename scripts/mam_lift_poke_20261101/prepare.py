@@ -7,7 +7,7 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE/'dependencies'))
 from data_preprocess import data_preprocess_mixed as m
 from align_state import align
-p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('output',type=Path);p.add_argument('--task',required=True,choices=['LiftPegUpright-v1','PokeCube-v1']);p.add_argument('--maniskill',type=Path,required=True);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('output',type=Path);p.add_argument('--task',required=True,choices=['LiftPegUpright-v1','PickCube-v1','PokeCube-v1']);p.add_argument('--maniskill',type=Path,required=True);a=p.parse_args()
 a.source=a.source.resolve();a.output=a.output.resolve()
 a.output.mkdir(parents=True,exist_ok=False)
 with h5py.File(a.source) as f:
@@ -48,7 +48,11 @@ cfg.general.state_norm_path=str(stpm/'state_norm.json')
 with h5py.File(a.output/'train.h5') as f:
  cfg.general.state_paths=[x.decode() if isinstance(x,bytes) else str(x) for x in f['meta/state_paths'][()]]
 cfg.general.task_name=a.task
-cfg.general.task_description='lift the peg upright' if a.task=='LiftPegUpright-v1' else 'use the peg to poke the cube to its goal'
+cfg.general.task_description = {
+    'LiftPegUpright-v1': 'lift the peg upright',
+    'PickCube-v1': 'pick up the cube',
+    'PokeCube-v1': 'use the peg to poke the cube to its goal',
+}[a.task]
 cfg.encoders.vision_ckpt=str(a.maniskill.resolve()/'pretrained/clip-vit-base-patch32')
 cfg.general.project_name=a.task+'_mam500_md20261028';cfg.model.resume_training=False
 cfg.train.num_epochs=100000;cfg.optim.total_steps=100000
